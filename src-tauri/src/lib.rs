@@ -16,7 +16,7 @@ use tauri::{async_runtime, AppHandle, Manager, RunEvent, WebviewUrl, WebviewWind
 
 /// WebView2 requires every window of an app to agree on these.
 /// - autoplay: a wallpaper never receives the click browsers wait for
-/// - one renderer: every monitor shares a page process, about 30 MB less each
+/// - one renderer: monitors share a page process when WebView2 obliges (not always), about 30 MB less
 /// - occlusion: windows under the desktop would otherwise be treated as hidden
 #[cfg(windows)]
 pub fn browser_args() -> String {

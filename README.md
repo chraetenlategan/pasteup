@@ -30,8 +30,8 @@ Measured on a laptop with Intel Iris Xe graphics and two 1080p monitors, setting
 
 | On both monitors | Processor | Graphics | Memory |
 | --- | --- | --- | --- |
-| A picture and a clock | 0.1 % | 0 % | 310 MB |
-| A picture, a clock and snow | 3.5 % | 36 % | 350 MB |
+| A picture and a clock | 0.1 % | 0 % | 290 to 350 MB |
+| A picture, a clock and snow | 3.6 % | 33 % | 310 to 350 MB |
 | A 720p video | 3.8 % | 23 % | 440 MB |
 
 Drawing stops when a window covers the monitor, when the screen locks, and while programs you name are open. After five minutes out of sight the wallpaper pages close completely, which leaves about 10 MB in use. They need a few seconds to come back. All of this can be changed.
