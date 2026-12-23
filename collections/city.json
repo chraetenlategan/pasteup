@@ -1,0 +1,54 @@
+{
+  "name": "City",
+  "mode": "city",
+  "items": [
+    {
+      "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/7f/Skyline_Frankfurt_am_Main.jpg/1920px-Skyline_Frankfurt_am_Main.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+      "title": "Skyline Frankfurt am Main",
+      "credit": "Nicolas Scheuer, CC BY-SA 2.5",
+      "page": "https://commons.wikimedia.org/wiki/File:Skyline_Frankfurt_am_Main.jpg"
+    },
+    {
+      "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/de/St_Louis_night_expblend.jpg/1920px-St_Louis_night_expblend.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+      "title": "St Louis night expblend",
+      "credit": "Daniel Schwen, CC BY-SA 4.0",
+      "page": "https://commons.wikimedia.org/wiki/File:St_Louis_night_expblend.jpg"
+    },
+    {
+      "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/18/Hong_Kong_Night_Skyline.jpg/1920px-Hong_Kong_Night_Skyline.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+      "title": "Hong Kong Night Skyline",
+      "credit": "Base64, retouched by CarolSpears, CC BY-SA 3.0",
+      "page": "https://commons.wikimedia.org/wiki/File:Hong_Kong_Night_Skyline.jpg"
+    },
+    {
+      "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b2/Skyline_Frankfurt_2011-01.jpg/1920px-Skyline_Frankfurt_2011-01.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+      "title": "Skyline Frankfurt 2011-01",
+      "credit": "Thomas Wolf (Der Wolf im Wald), CC BY-SA 3.0",
+      "page": "https://commons.wikimedia.org/wiki/File:Skyline_Frankfurt_2011-01.jpg"
+    },
+    {
+      "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8d/Hong_Kong_skyscrapers_in_a_night_of_typhoon.jpg/1920px-Hong_Kong_skyscrapers_in_a_night_of_typhoon.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+      "title": "Hong Kong skyscrapers in a night of typhoon",
+      "credit": "Wilfredo Rodríguez (Wilfredor), CC0",
+      "page": "https://commons.wikimedia.org/wiki/File:Hong_Kong_skyscrapers_in_a_night_of_typhoon.jpg"
+    },
+    {
+      "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d9/Chateau_Frontenac_illuminated_at_night_in_Quebec_City.jpg/1920px-Chateau_Frontenac_illuminated_at_night_in_Quebec_City.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+      "title": "Chateau Frontenac illuminated at night in Quebec City",
+      "credit": "Wilfredo Rodríguez (Wilfredor), CC0",
+      "page": "https://commons.wikimedia.org/wiki/File:Chateau_Frontenac_illuminated_at_night_in_Quebec_City.jpg"
+    },
+    {
+      "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/eb/Frankfurt_Skyline_2022_bei_Nacht.jpg/1920px-Frankfurt_Skyline_2022_bei_Nacht.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+      "title": "Frankfurt Skyline 2022 bei Nacht",
+      "credit": "Jörg Braukmann, CC BY-SA 4.0",
+      "page": "https://commons.wikimedia.org/wiki/File:Frankfurt_Skyline_2022_bei_Nacht.jpg"
+    },
+    {
+      "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/01/Seattle_I-5_skyline_dllu.jpg/1920px-Seattle_I-5_skyline_dllu.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+      "title": "Seattle I-5 skyline dllu",
+      "credit": "Dllu, CC BY-SA 4.0",
+      "page": "https://commons.wikimedia.org/wiki/File:Seattle_I-5_skyline_dllu.jpg"
+    }
+  ]
+}
