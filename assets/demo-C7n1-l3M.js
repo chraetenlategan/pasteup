@@ -1,0 +1,1 @@
+export{t as attach}from"./demo-AUtcMoQX.js";
