@@ -1,0 +1,49 @@
+{
+  "version": 1,
+  "library": [],
+  "modes": [
+    { "id": "nature", "name": "Nature", "color": "#4f8f5b", "interval": null, "theme": null },
+    { "id": "cars", "name": "Cars", "color": "#c8503c", "interval": null, "theme": null },
+    { "id": "city", "name": "City", "color": "#4a6fa5", "interval": null, "theme": null },
+    { "id": "space", "name": "Space", "color": "#7a5aa6", "interval": null, "theme": null }
+  ],
+  "feeds": [],
+  "activeMode": "all",
+  "monitors": {},
+  "layout": "independent",
+  "rotation": { "seconds": 600, "order": "shuffle", "changeOnStart": true, "favouritesOften": true },
+  "schedule": { "enabled": false, "rules": [] },
+  "style": {
+    "look": {
+      "fit": "smart", "blur": 0, "brightness": 1, "contrast": 1, "saturate": 1, "hue": 0,
+      "vignette": 0.25, "grain": 0, "tint": "#1d2b2a", "tintAmount": 0,
+      "motion": "none", "motionAmount": 0.4, "gap": 0
+    },
+    "transition": { "kind": "fade", "seconds": 1.6 },
+    "effects": [],
+    "clock": {
+      "on": true, "face": "digital", "font": "Bricolage Grotesque Variable", "weight": 600,
+      "hour24": true, "seconds": false, "date": true, "position": "bottom-left", "x": 5, "y": 8,
+      "size": 13, "color": "#ffffff", "accent": "#f2b8c6", "opacity": 1, "shadow": 0.5,
+      "plate": "none", "plateColor": "#1e1724", "plateOpacity": 0.45, "plateRadius": 3, "zone": "", "label": ""
+    },
+    "widgets": {
+      "greeting": { "on": false, "name": "", "position": "top-left", "size": 3 },
+      "weather": { "on": false, "place": "", "lat": null, "lon": null, "units": "celsius", "position": "top-right", "size": 3 },
+      "stats": { "on": false, "position": "bottom-right", "size": 2.2 },
+      "countdown": { "on": false, "label": "", "date": "", "position": "top-right", "size": 3 },
+      "note": { "on": false, "text": "", "position": "middle-right", "size": 2.4 }
+    }
+  },
+  "themes": [],
+  "performance": {
+    "renderer": "live", "fps": 30, "quality": 1, "pauseWhenCovered": "maximized", "pauseOnBattery": false,
+    "pauseWhenLocked": true, "volume": 0, "videoHeight": 1080, "cacheMb": 2048
+  },
+  "desktop": {
+    "taskbarVisibility": "leave", "taskbarOpacity": 100, "taskbarAlign": "leave", "taskbarSearch": "leave",
+    "taskView": "leave", "widgetsButton": "leave", "colorMode": "leave", "hideIcons": false, "mirrorToSystem": false
+  },
+  "hotkeys": { "enabled": true, "next": "Ctrl+Alt+Right", "previous": "Ctrl+Alt+Left", "pause": "Ctrl+Alt+Space", "mode": "Ctrl+Alt+M" },
+  "app": { "appearance": "system", "accent": "#1f7a6b", "autostart": false, "startHidden": false, "welcomed": false }
+}

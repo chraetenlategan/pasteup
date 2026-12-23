@@ -1,0 +1,63 @@
+[package]
+name = "pasteup"
+version = "0.1.0"
+description = "Paste links, get a living desktop"
+authors = ["Pasteup contributors"]
+license = "MIT"
+edition = "2021"
+
+[lib]
+name = "pasteup_lib"
+crate-type = ["rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = ["tray-icon"] }
+tauri-plugin-single-instance = "2"
+tauri-plugin-autostart = "2"
+tauri-plugin-global-shortcut = "2"
+tauri-plugin-dialog = "2"
+tauri-plugin-opener = "2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tokio = { version = "1", features = ["rt", "net", "sync", "time", "fs", "macros", "io-util"] }
+axum = { version = "0.8", default-features = false, features = ["http1", "tokio", "query", "json"] }
+tower = { version = "0.5", features = ["util"] }
+tower-http = { version = "0.6", features = ["fs"] }
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls", "gzip", "stream", "http2", "charset"] }
+futures-util = "0.3"
+async-stream = "0.3"
+rust-embed = "8"
+mime_guess = "2"
+image = { version = "0.25", default-features = false, features = ["jpeg", "png", "webp", "gif", "bmp"] }
+regex = "1"
+url = "2"
+rand = "0.9"
+chrono = "0.4"
+sysinfo = { version = "0.36", default-features = false, features = ["system"] }
+dirs = "6"
+log = "0.4"
+env_logger = { version = "0.11", default-features = false }
+
+[target.'cfg(windows)'.dependencies]
+windows = { version = "0.61", features = [
+  "Win32_Foundation", "Win32_Graphics_Dwm", "Win32_Graphics_Gdi", "Win32_System_Power",
+  "Win32_System_Registry", "Win32_System_StationsAndDesktops", "Win32_System_Com",
+  "Win32_UI_Shell", "Win32_UI_Shell_Common", "Win32_UI_WindowsAndMessaging", "Win32_UI_HiDpi",
+] }
+
+[target.'cfg(target_os = "linux")'.dependencies]
+gtk = "0.18"
+gdk = "0.18"
+gtk-layer-shell = { version = "0.8", features = ["v0_6"] }
+x11rb = "0.13"
+
+[profile.release]
+lto = "thin"
+codegen-units = 4
+strip = true
+
+[profile.dev]
+debug = 0

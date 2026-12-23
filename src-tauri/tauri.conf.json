@@ -1,0 +1,23 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Pasteup",
+  "version": "0.1.0",
+  "identifier": "io.github.chraetenlategan.pasteup",
+  "build": { "beforeBuildCommand": "npm run build", "frontendDist": "../dist" },
+  "app": {
+    "windows": [],
+    "security": {
+      "csp": "default-src 'self'; img-src 'self' data: http://127.0.0.1:* https:; media-src http://127.0.0.1:* https:; frame-src http://127.0.0.1:*; style-src 'self' 'unsafe-inline'; font-src 'self' data:; connect-src 'self' https://geocoding-api.open-meteo.com ipc: http://ipc.localhost http://127.0.0.1:*"
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": ["nsis", "deb", "appimage", "rpm"],
+    "category": "Utility",
+    "shortDescription": "Paste links, get a living desktop",
+    "longDescription": "Turns Pinterest boards, YouTube videos, image links and local files into a rotating live wallpaper with effects, clocks and per-monitor control.",
+    "icon": ["icons/32x32.png", "icons/128x128.png", "icons/128x128@2x.png", "icons/icon.icns", "icons/icon.ico"],
+    "windows": { "webviewInstallMode": { "type": "downloadBootstrapper" }, "nsis": { "installMode": "currentUser" } },
+    "linux": { "deb": { "depends": ["libwebkit2gtk-4.1-0", "libgtk-layer-shell0", "gstreamer1.0-plugins-good", "gstreamer1.0-libav"] } }
+  }
+}

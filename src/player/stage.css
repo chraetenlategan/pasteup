@@ -1,0 +1,67 @@
+.stage { position: relative; width: 100%; height: 100%; overflow: hidden; background: #1e1724; contain: strict; user-select: none; cursor: default; }
+.stage [hidden] { display: none !important; }
+.stage .media, .stage .slide, .stage .water, .stage .fx, .stage .tint, .stage .vignette, .stage .grain, .stage .front { position: absolute; inset: 0; width: 100%; height: 100%; }
+.stage .slide { overflow: hidden; }
+.stage .slide > img, .stage .slide > video, .stage .slide > canvas { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
+.stage .slide > .behind { inset: 0; object-fit: cover; filter: blur(calc(var(--u) * 4)) brightness(.6); transform: scale(1.12); }
+.stage .slide > .ytstill { object-fit: cover; transform: scale(1.34); }
+.stage .slide > iframe { position: absolute; left: 50%; top: 50%; border: 0; pointer-events: none; }
+.stage .vignette { background: radial-gradient(ellipse at 50% 45%, transparent 45%, #000 125%); }
+.stage .grain {
+  mix-blend-mode: overlay;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 1.6 -.3'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* Where things sit. All sizes are in hundredths of the screen height, so the
+   small preview in the settings window looks exactly like the real thing. */
+.stage .front { pointer-events: none; }
+.stage .anchor {
+  position: absolute; display: flex; flex-direction: column; gap: calc(var(--u) * 2.2);
+  padding: calc(var(--u) * var(--my)) calc(var(--u) * var(--mx)); max-width: 100%; box-sizing: border-box;
+}
+.anchor.top-left, .anchor.top, .anchor.top-right { top: 0; }
+.anchor.bottom-left, .anchor.bottom, .anchor.bottom-right { bottom: 0; }
+.anchor.top-left, .anchor.middle-left, .anchor.bottom-left { left: 0; align-items: flex-start; text-align: left; }
+.anchor.top-right, .anchor.middle-right, .anchor.bottom-right { right: 0; align-items: flex-end; text-align: right; }
+.anchor.top, .anchor.bottom { left: 50%; transform: translateX(-50%); align-items: center; text-align: center; }
+.anchor.middle-left, .anchor.middle-right { top: 50%; transform: translateY(-50%); }
+.anchor.middle { left: 50%; top: 50%; transform: translate(-50%, -50%); align-items: center; text-align: center; }
+
+.stage .widget { --ink: #fff; color: var(--ink); text-shadow: 0 calc(var(--u) * .25) calc(var(--u) * 1.6) rgb(0 0 0 / calc(var(--shadow, .5) * 100%)); }
+.stage .line { font: 500 calc(var(--u) * var(--size)) / 1.35 'Hanken Grotesk Variable', system-ui, sans-serif; white-space: pre-wrap; max-width: calc(var(--u) * 80); }
+.stage .stats { font-family: 'JetBrains Mono Variable', monospace; white-space: pre; }
+
+.stage .clock { font-size: calc(var(--u) * var(--size)); line-height: .95; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.stage .clock .date, .stage .clock .zone { font: 500 calc(max(var(--u) * 1.8, 1em * .17)) / 1.3 'Hanken Grotesk Variable', system-ui, sans-serif; letter-spacing: 0; margin-top: .5em; }
+.stage .clock .zone { margin: 0 0 .4em; color: var(--accent); }
+.stage .clock .colon { opacity: .65; margin: 0 .03em; position: relative; top: -.05em; }
+.stage .clock small { font-size: .3em; margin-left: .35em; letter-spacing: 0; color: var(--accent); }
+.stage .clock .small { font-size: .3em; margin-top: .3em; color: var(--accent); letter-spacing: 0; }
+.stage .clock[data-face=stacked] .face { line-height: .84; }
+.stage .clock[data-face=stacked] .second-line { color: var(--accent); }
+.stage .clock[data-face=words] .face { max-width: 8em; line-height: 1.02; }
+.stage .clock[data-face=analog] svg, .stage .clock[data-face=ring] svg { width: 1em; height: 1em; display: block; overflow: visible; filter: drop-shadow(0 calc(var(--u) * .3) calc(var(--u) * 1) rgb(0 0 0 / calc(var(--shadow) * 100%))); }
+.stage .clock[data-face=analog] .date, .stage .clock[data-face=ring] .date { font-size: max(var(--u) * 1.8, .07em); text-align: center; }
+.clock svg line { stroke: var(--ink); stroke-linecap: round; }
+.clock svg line.min { stroke-width: .5; opacity: .6; }
+.clock svg line.hr { stroke-width: 1.3; }
+.clock svg .h { stroke-width: 3; }
+.clock svg .m { stroke-width: 2; }
+.clock svg .s { stroke-width: .8; stroke: var(--accent); }
+.clock svg circle { fill: var(--accent); }
+.clock svg .track { fill: none; stroke: var(--ink); opacity: .22; stroke-width: 3; }
+.clock svg .arc { fill: none; stroke: var(--accent); stroke-width: 3; stroke-linecap: round; }
+.stage .clock[data-face=ring] .face { position: relative; }
+.stage .clock[data-face=ring] b { position: absolute; inset: 0; display: grid; place-items: center; font-weight: inherit; font-size: .26em; }
+
+.stage .clock[data-face=flip] .face { display: flex; gap: .12em; }
+.stage .leaf { position: relative; width: 1.32em; height: 1.24em; perspective: 4em; letter-spacing: -.02em; text-shadow: none; }
+.stage .leaf i { position: absolute; left: 0; right: 0; height: 50%; overflow: hidden; font-style: normal; text-align: center; background: #26202b; }
+.stage .leaf .top, .stage .leaf .flap { top: 0; line-height: 1.24em; border-radius: .1em .1em 0 0; transform-origin: bottom; box-shadow: inset 0 -.012em 0 #0008; }
+.stage .leaf .bottom { bottom: 0; line-height: 0; border-radius: 0 0 .1em .1em; background: #302937; }
+.stage .leaf .flap { backface-visibility: hidden; }
+
+.stage .clock:not([data-plate=none]) { padding: .22em .32em; border-radius: calc(var(--u) * var(--radius)); font-size: calc(var(--u) * var(--size)); }
+.stage .clock[data-plate=solid] { background: color-mix(in srgb, var(--plate) var(--plate-a), transparent); }
+.stage .clock[data-plate=glass] { background: color-mix(in srgb, var(--plate) var(--plate-a), transparent); backdrop-filter: blur(calc(var(--u) * 2.4)) saturate(1.3); box-shadow: inset 0 0 0 calc(var(--u) * .12) #ffffff2e; }
+.stage .clock[data-plate=outline] { box-shadow: inset 0 0 0 calc(var(--u) * .3) var(--ink); }
