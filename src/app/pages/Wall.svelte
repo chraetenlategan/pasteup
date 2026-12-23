@@ -15,7 +15,15 @@
   const cfg = $derived(monitorCfg(s.monitor))
   const own = $derived(s.config.layout === 'independent' && mons.length > 1)
   const current = $derived(s.config.library.find((i) => i.id === (cfg.pinned && own ? cfg.pinned : sel?.current)))
-  const why: Record<string, string> = { paused: 'Paused', locked: 'Resting: screen locked', battery: 'Resting: on battery', covered: 'Resting: covered by a window' }
+  const why: Record<string, string> = { paused: 'Paused', locked: 'Resting: screen locked', battery: 'Resting: on battery', covered: 'Resting: covered by a window', app: 'Resting: a chosen program is open' }
+  // Counts down between updates from the engine, only while this page is open.
+  let now = $state(Date.now())
+  $effect(() => { const t = setInterval(() => (now = Date.now()), 1000); return () => clearInterval(t) })
+  const left = $derived.by(() => {
+    if (!sel || sel.secondsLeft == null || sel.paused || (own && cfg.pinned) || !current) return ''
+    const n = Math.max(0, Math.round(sel.secondsLeft - (now - s.at) / 1000))
+    return n < 60 ? `changes in ${n} s` : n < 3600 ? `changes in ${Math.ceil(n / 60)} min` : `changes in ${Math.round(n / 3600)} h`
+  })
   const target = $derived(own ? s.monitor : null)
 </script>
 
@@ -29,7 +37,7 @@
         style:width="{(m.width / box.w) * 100}%" style:height="{(m.height / box.h) * 100}%"
         aria-label="Select {m.name}" aria-pressed={m.key === s.monitor} onclick={() => (s.monitor = m.key)}>
         <Preview monitor={m.key} />
-        <span class="tag">{m.name}{m.paused && !api.demo ? ` · ${why[m.paused] ?? m.paused}` : ''}</span>
+        <span class={['tag', { still: m.paused && !api.demo }]}>{m.name}{m.paused && !api.demo ? ` · ${why[m.paused] ?? m.paused}` : ''}</span>
       </button>
     {/each}
   </div>
@@ -41,6 +49,7 @@
   <span class="grow soft now">
     {#if current}<b>{current.title || 'Untitled'}</b>{#if current.credit}&ensp;{current.credit}{/if}{:else if !s.config.library.length}Nothing pasted yet, so a drawn scene is showing.{:else}No pictures in {modeName(s.config.activeMode)} yet.{/if}
   </span>
+  {#if left}<span class="soft small left">{left}</span>{/if}
   {#if current}
     <button class="btn" aria-pressed={current.favourite} onclick={() => run(api.updateItems([current.id], { favourite: !current.favourite }))}>{current.favourite ? 'Remove favourite' : 'Favourite'}</button>
     {#if own}<button class="btn" onclick={() => setMonitor(s.monitor, { pinned: cfg.pinned ? null : current.id })}>{cfg.pinned ? 'Let it change' : 'Keep this one'}</button>{/if}
@@ -68,6 +77,7 @@
     <Pick path="rotation.order" label="Order" options={[['shuffle', 'Shuffle'], ['sequence', 'In order'], ['newest', 'Newest first']]} />
     <Switch path="rotation.favouritesOften" label="Show favourites twice as often" />
     <Switch path="rotation.changeOnStart" label="New picture when Pasteup starts" />
+    {#if !api.demo}<Switch path="rotation.changeOnUnlock" label="New picture when I unlock the screen" />{/if}
   </section>
 
   {#if mons.length > 1 && sel}
@@ -104,9 +114,12 @@
   .mon :global(.screen) { height: 100%; aspect-ratio: auto !important; box-shadow: 0 2px 10px #0003; }
   .mon.sel { background: var(--accent); }
   .mon.off :global(.screen) { opacity: .35; filter: grayscale(1); }
-  .tag { position: absolute; left: 10px; top: 10px; background: #1e1724c9; color: #fff; font-size: 12px; font-weight: 550; padding: 2px 9px; border-radius: 6px; }
+  .tag { position: absolute; left: 10px; top: 10px; background: #1e1724c9; color: #fff; font-size: 12px; font-weight: 550; padding: 2px 9px; border-radius: 6px; opacity: 0; transition: opacity .15s; }
+  /* Out of the way of a clock in that corner, unless it has something to say. */
+  .desk:hover .tag, .mon:focus-visible .tag, .tag.still { opacity: 1; }
   .now { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .now b { color: var(--ink); font-weight: 600; }
+  .left { font-variant-numeric: tabular-nums; }
   .cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(330px, 1fr)); gap: 16px; align-items: start; }
   .line { height: 1px; background: var(--line); }
 </style>

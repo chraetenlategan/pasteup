@@ -13,7 +13,7 @@ use serde_json::{json, Value};
 use std::{
     collections::{BTreeMap, HashSet},
     path::PathBuf,
-    sync::{Arc, Mutex, OnceLock, RwLock},
+    sync::{atomic::{AtomicBool, Ordering}, Arc, Mutex, OnceLock, RwLock},
     time::{Duration, Instant},
 };
 use tauri::{AppHandle, Emitter};
@@ -49,6 +49,10 @@ struct Runtime {
     slots: BTreeMap<String, Slot>,
     paused: BTreeMap<String, String>,
     user_paused: bool,
+    /// Since when each wallpaper has been out of sight.
+    unseen: BTreeMap<String, Instant>,
+    locked: bool,
+    night: bool,
     scheduled: Option<String>,
     failures: u32,
 }
@@ -71,9 +75,35 @@ pub struct Engine {
     pub port: OnceLock<u16>,
     pub tx: broadcast::Sender<Msg>,
     config_path: PathBuf,
-    cfg: RwLock<Config>,
+    /// Shared rather than copied: this is read several times a second, and a library can be large.
+    cfg: RwLock<Arc<Config>>,
     rt: Mutex<Runtime>,
     dirty: Mutex<bool>,
+    /// The library as it was before the last removal.
+    undo: Mutex<Option<Arc<Config>>>,
+    /// Wallpaper pages listening for changes, by monitor.
+    viewers: Mutex<BTreeMap<String, u32>>,
+    rest_app_open: AtomicBool,
+    /// Hotkeys another program already holds, in words for the settings window.
+    key_problems: Mutex<Vec<String>>,
+}
+
+/// Counts one listening wallpaper page for as long as it lives.
+pub struct Viewer(Arc<Engine>, String);
+
+impl Viewer {
+    pub fn new(e: &Arc<Engine>, key: &str) -> Self {
+        *e.viewers.lock().unwrap().entry(key.into()).or_default() += 1;
+        Self(e.clone(), key.into())
+    }
+}
+
+impl Drop for Viewer {
+    fn drop(&mut self) {
+        if let Some(n) = self.0.viewers.lock().unwrap().get_mut(&self.1) {
+            *n = n.saturating_sub(1);
+        }
+    }
 }
 
 fn now() -> i64 {
@@ -96,14 +126,18 @@ impl Engine {
             token: format!("{:032x}", rand::random::<u128>()),
             port: OnceLock::new(),
             tx: broadcast::channel(64).0,
-            cfg: RwLock::new(Config::load(&config_path)),
+            cfg: RwLock::new(Arc::new(Config::load(&config_path))),
             config_path,
             rt: Mutex::default(),
             dirty: Mutex::new(false),
+            undo: Mutex::default(),
+            viewers: Mutex::default(),
+            rest_app_open: AtomicBool::new(false),
+            key_problems: Mutex::default(),
         })
     }
 
-    pub fn config(&self) -> Config {
+    pub fn config(&self) -> Arc<Config> {
         self.cfg.read().unwrap().clone()
     }
 
@@ -113,7 +147,7 @@ impl Engine {
 
     /// Changes the configuration, then tells every window.
     pub fn edit<R>(&self, f: impl FnOnce(&mut Config) -> R) -> R {
-        let r = f(&mut self.cfg.write().unwrap());
+        let r = f(Arc::make_mut(&mut self.cfg.write().unwrap()));
         *self.dirty.lock().unwrap() = true;
         self.announce();
         r
@@ -136,7 +170,7 @@ impl Engine {
     }
 
     pub fn state(&self) -> Value {
-        json!({ "config": self.config(), "runtime": self.runtime() })
+        json!({ "config": &*self.config(), "runtime": self.runtime() })
     }
 
     pub fn runtime(&self) -> Value {
@@ -155,7 +189,7 @@ impl Engine {
                 }
             })
             .collect();
-        json!({ "monitors": monitors, "paused": rt.user_paused })
+        json!({ "monitors": monitors, "paused": rt.user_paused, "keyProblems": *self.key_problems.lock().unwrap() })
     }
 
     pub fn monitors(&self) -> Vec<MonitorInfo> {
@@ -249,6 +283,65 @@ impl Engine {
         self.rt.lock().unwrap().user_paused = on;
         self.refresh_pauses();
         self.announce();
+        self.refresh_tray();
+    }
+
+    fn refresh_tray(&self) {
+        if let Some(app) = self.app.get() {
+            crate::tray::refresh(app);
+        }
+    }
+
+    // ---------- the picture in front of the user ----------
+
+    /// The monitor the mouse is on, which is what "this picture" means for a hotkey.
+    pub fn here(&self) -> Option<String> {
+        let mons = self.monitors();
+        let under = platform::cursor().and_then(|(x, y)| {
+            mons.iter().find(|m| (m.x..m.x + m.width as i32).contains(&x) && (m.y..m.y + m.height as i32).contains(&y))
+        });
+        under.or_else(|| mons.iter().find(|m| m.primary)).or(mons.first()).map(|m| m.key.clone())
+    }
+
+    pub fn current(&self, key: &str) -> Option<Item> {
+        let cfg = self.config();
+        let pinned = cfg.monitor(key).pinned.filter(|_| cfg.layout == "independent");
+        let id = pinned.or_else(|| self.rt.lock().unwrap().slots.get(slot_key(&cfg.layout, key))?.current.clone())?;
+        self.item(&id)
+    }
+
+    pub fn favourite_here(&self) {
+        let Some(item) = self.here().and_then(|k| self.current(&k)) else { return };
+        self.edit(|c| c.library.iter_mut().filter(|i| i.id == item.id).for_each(|i| i.favourite = !item.favourite));
+    }
+
+    pub fn hide_here(&self) {
+        let Some(item) = self.here().and_then(|k| self.current(&k)) else { return };
+        self.edit(|c| {
+            c.library.iter_mut().filter(|i| i.id == item.id).for_each(|i| i.hidden = true);
+            unpin(c, &[item.id.clone()]);
+        });
+        self.settle();
+    }
+
+    // ---------- watching the wallpaper pages ----------
+
+    pub fn viewers(&self, key: &str) -> u32 {
+        self.viewers.lock().unwrap().get(key).copied().unwrap_or(0)
+    }
+
+    /// Nobody has been able to see this wallpaper for a while.
+    pub fn long_unseen(&self, key: &str, minutes: u64) -> bool {
+        minutes > 0 && self.rt.lock().unwrap().unseen.get(key).is_some_and(|t| t.elapsed() >= Duration::from_secs(minutes * 60))
+    }
+
+    pub fn set_key_problems(&self, list: Vec<String>) {
+        *self.key_problems.lock().unwrap() = list;
+        self.announce();
+    }
+
+    pub fn set_rest_app_open(&self, on: bool) {
+        self.rest_app_open.store(on, Ordering::Relaxed);
     }
 
     pub fn is_resting(&self, key: &str) -> bool {
@@ -267,6 +360,7 @@ impl Engine {
     pub fn set_mode(&self, id: &str) {
         self.edit(|c| c.active_mode = id.to_string());
         self.settle();
+        self.refresh_tray();
     }
 
     pub fn cycle_mode(&self) {
@@ -325,7 +419,7 @@ impl Engine {
                     Kind::Image | Kind::Video => format!("/{}/media/{}", self.token, i.id),
                     _ => i.media.clone(),
                 };
-                json!({ "id": i.id, "kind": i.kind, "url": url, "title": i.title, "focus": i.focus, "width": i.width, "height": i.height })
+                json!({ "id": i.id, "kind": i.kind, "url": url, "title": i.title, "credit": i.credit, "focus": i.focus, "width": i.width, "height": i.height })
             })
             .collect();
         if items.is_empty() {
@@ -345,6 +439,7 @@ impl Engine {
         json!({
             "monitor": mon, "span": span, "items": items, "style": cfg.style_for(key),
             "paused": rt.paused.contains_key(key),
+            "night": rt.night.then(|| json!({ "dim": cfg.night.dim, "warmth": cfg.night.warmth })),
             "performance": cfg.performance,
         })
     }
@@ -423,8 +518,32 @@ impl Engine {
         })
     }
 
-    pub fn remove(&self, ids: &[String]) {
+    /// Puts back what the last removal took, and keeps anything added since.
+    pub fn undo_removal(&self) -> bool {
+        let Some(old) = self.undo.lock().unwrap().take() else { return false };
         self.edit(|c| {
+            let newer: Vec<Item> = c.library.drain(..).filter(|i| !old.library.iter().any(|o| o.id == i.id)).collect();
+            c.library = old.library.iter().cloned().chain(newer).collect();
+            let newer: Vec<Feed> = c.feeds.drain(..).filter(|f| !old.feeds.iter().any(|o| o.id == f.id)).collect();
+            c.feeds = old.feeds.iter().cloned().chain(newer).collect();
+            for (k, m) in &old.monitors {
+                if let Some(now) = c.monitors.get_mut(k).filter(|n| n.pinned.is_none()) {
+                    now.pinned = m.pinned.clone();
+                }
+            }
+        });
+        self.settle();
+        true
+    }
+
+    fn remember(&self) {
+        *self.undo.lock().unwrap() = Some(self.config());
+    }
+
+    pub fn remove(&self, ids: &[String]) {
+        self.remember();
+        self.edit(|c| {
+            unpin(c, ids);
             for i in c.library.iter().filter(|i| ids.contains(&i.id)) {
                 if let Some(f) = i.feed.as_ref().and_then(|id| c.feeds.iter_mut().find(|f| &f.id == id)) {
                     f.dismissed.push(i.media.clone());
@@ -436,6 +555,7 @@ impl Engine {
     }
 
     pub fn remove_feed(&self, id: &str, with_items: bool) {
+        self.remember();
         self.edit(|c| {
             c.feeds.retain(|f| f.id != id);
             if with_items {
@@ -451,11 +571,12 @@ impl Engine {
         let due: Vec<Feed> = self
             .config()
             .feeds
-            .into_iter()
+            .iter()
             .filter(|f| match &only {
                 Some(id) => id == "all" || id == &f.id,
                 None => now() - f.synced > f.hours as i64 * 3600,
             })
+            .cloned()
             .collect();
         let mut added = 0;
         for f in due {
@@ -491,7 +612,7 @@ impl Engine {
         if item.kind == Kind::Image {
             if let Some((w, h)) = cache::image_size(&path).filter(|s| *s != (item.width, item.height)) {
                 // Quiet edit: size only steers later choices.
-                if let Some(i) = self.cfg.write().unwrap().library.iter_mut().find(|i| i.id == id) {
+                if let Some(i) = Arc::make_mut(&mut self.cfg.write().unwrap()).library.iter_mut().find(|i| i.id == id) {
                     (i.width, i.height) = (w, h);
                 }
                 *self.dirty.lock().unwrap() = true;
@@ -544,15 +665,19 @@ impl Engine {
     // ---------- clockwork ----------
 
     fn refresh_pauses(&self) -> bool {
-        let perf = self.config().performance;
+        let cfg = self.config();
+        let perf = &cfg.performance;
         let mons = self.monitors();
         let user = self.is_paused();
+        let locked = (perf.pause_when_locked || cfg.rotation.change_on_unlock) && platform::is_locked();
         let global = if user {
             Some("paused")
-        } else if perf.pause_when_locked && platform::is_locked() {
+        } else if perf.pause_when_locked && locked {
             Some("locked")
         } else if perf.pause_on_battery && platform::on_battery() {
             Some("battery")
+        } else if self.rest_app_open.load(Ordering::Relaxed) {
+            Some("app")
         } else {
             None
         };
@@ -566,7 +691,21 @@ impl Engine {
             .collect();
         let mut rt = self.rt.lock().unwrap();
         let changed = rt.paused != next;
+        for m in &mons {
+            // A paused or battery-saving wallpaper is still in view, so it stays.
+            if next.get(&m.key).is_some_and(|w| w == "covered" || w == "locked") {
+                rt.unseen.entry(m.key.clone()).or_insert_with(Instant::now);
+            } else {
+                rt.unseen.remove(&m.key);
+            }
+        }
         rt.paused = next;
+        let unlocked = rt.locked && !locked;
+        rt.locked = locked;
+        drop(rt);
+        if unlocked && cfg.rotation.change_on_unlock {
+            self.next(None);
+        }
         changed
     }
 
@@ -576,7 +715,12 @@ impl Engine {
         let pauses_changed = self.refresh_pauses();
 
         let t = Local::now();
-        let wanted = cfg.scheduled_mode(t.weekday().num_days_from_monday() as u8, t.hour() * 60 + t.minute()).map(String::from);
+        let minute = t.hour() * 60 + t.minute();
+        let night_changed = {
+            let night = cfg.night.active(minute);
+            std::mem::replace(&mut self.rt.lock().unwrap().night, night) != night
+        };
+        let wanted = cfg.scheduled_mode(t.weekday().num_days_from_monday() as u8, minute).map(String::from);
         let switch = {
             // Only act when the schedule moves on, so a mode picked by hand stays.
             let mut rt = self.rt.lock().unwrap();
@@ -615,7 +759,7 @@ impl Engine {
         if changed {
             self.prefetch();
         }
-        if changed || pauses_changed {
+        if changed || pauses_changed || night_changed {
             self.announce();
         }
         self.flush();
@@ -645,6 +789,11 @@ impl Engine {
         }
         out
     }
+}
+
+/// A picture that is gone or hidden may not stay fixed to a monitor.
+fn unpin(c: &mut Config, ids: &[String]) {
+    c.monitors.values_mut().filter(|m| m.pinned.as_ref().is_some_and(|p| ids.contains(p))).for_each(|m| m.pinned = None);
 }
 
 fn slot_key<'a>(layout: &str, key: &'a str) -> &'a str {
@@ -762,6 +911,30 @@ mod tests {
         assert_eq!(e.insert(vec![f("a"), f("b")], &[], Some(&id)), 2);
         e.remove(&[e.config().library[0].id.clone()]);
         assert_eq!(e.insert(vec![f("a"), f("b"), f("c")], &[], Some(&id)), 1);
+    }
+
+    #[test]
+    fn a_removal_can_be_undone() {
+        let e = engine("undo");
+        e.edit(|c| c.library = cfg(4, "sequence").library);
+        e.edit(|c| drop(c.monitors.insert("A".into(), crate::config::MonitorCfg { pinned: Some("i1".into()), ..Default::default() })));
+        e.remove(&["i1".into(), "i2".into()]);
+        assert_eq!((e.config().library.len(), e.config().monitor("A").pinned), (2, None));
+        e.edit(|c| { let mut n = c.library[0].clone(); n.id = "new".into(); c.library.push(n) });
+        assert!(e.undo_removal());
+        let ids: Vec<String> = e.config().library.iter().map(|i| i.id.clone()).collect();
+        assert_eq!(ids, ["i0", "i1", "i2", "i3", "new"]);
+        assert_eq!(e.config().monitor("A").pinned.as_deref(), Some("i1"));
+        assert!(!e.undo_removal());
+    }
+
+    #[test]
+    fn viewers_are_counted_while_they_live() {
+        let e = engine("viewers");
+        let (a, b) = (Viewer::new(&e, "A"), Viewer::new(&e, "A"));
+        assert_eq!(e.viewers("A"), 2);
+        drop((a, b));
+        assert_eq!(e.viewers("A"), 0);
     }
 
     #[test]

@@ -14,6 +14,8 @@ site/        This project's web page, browser demo and starter collections
 
 **Drawing only when needed.** There is no permanent frame loop. A still picture with a clock wakes up once a minute. Effects and moving scenes run at the frame rate you set and stop when a window covers the monitor or the screen locks. The settings window is destroyed when closed.
 
+**Giving memory back.** All monitors share one page process. A wallpaper that has been covered or locked away for `performance.releaseAfter` minutes is closed, and when the last one goes so does the browser engine, leaving only the Rust side. A page that stops listening for 40 seconds is taken to have crashed and is replaced.
+
 **Putting things back.** Before changing a taskbar or colour setting for the first time, Pasteup notes the original in `before.json`. Choosing "Leave as it is", or quitting, restores it.
 
 **Configuration** is one readable file, `pasteup.json`, holding only what differs from `src/shared/defaults.json`. Set `PASTEUP_HOME` to keep everything in one folder, for example on a USB stick or for testing.

@@ -4,7 +4,7 @@
 //! and because water effects need same-origin pictures. Every path starts with
 //! a random token, so other programs and web pages cannot read the library.
 
-use crate::{cache, config::Kind, engine::{Engine, Msg}};
+use crate::{cache, config::Kind, engine::{Engine, Msg, Viewer}};
 use axum::{
     body::Body,
     extract::{Path, Query, Request, State},
@@ -102,10 +102,13 @@ async fn thumb(State(e): Eng, Path(id): Path<String>, req: Request) -> Response 
 #[derive(Deserialize)]
 struct Which {
     monitor: String,
+    /// Set by the real wallpaper, not by previews in the settings window.
+    wall: Option<u8>,
 }
 
 async fn events(State(e): Eng, Query(q): Query<Which>) -> impl IntoResponse {
     let stream = async_stream::stream! {
+        let _here = q.wall.map(|_| Viewer::new(&e, &q.monitor));
         let mut rx = e.tx.subscribe();
         let mut last = String::new();
         loop {

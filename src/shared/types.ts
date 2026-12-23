@@ -21,7 +21,7 @@ export interface Look {
   vignette: number; grain: number; tint: string; tintAmount: number
   motion: 'none' | 'drift' | 'parallax'; motionAmount: number; gap: number
 }
-export interface Transition { kind: 'fade' | 'slide' | 'unroll' | 'zoom' | 'iris' | 'blur' | 'random' | 'none'; seconds: number }
+export interface Transition { kind: 'fade' | 'slide' | 'unroll' | 'zoom' | 'iris' | 'blur' | 'wipe' | 'doors' | 'push' | 'random' | 'none'; seconds: number }
 export type Position =
   | 'top-left' | 'top' | 'top-right' | 'middle-left' | 'middle' | 'middle-right' | 'bottom-left' | 'bottom' | 'bottom-right'
 export interface Clock {
@@ -29,7 +29,7 @@ export interface Clock {
   font: string; weight: number; hour24: boolean; seconds: boolean; date: boolean
   position: Position; x: number; y: number; size: number; color: string; accent: string; opacity: number; shadow: number
   plate: 'none' | 'glass' | 'solid' | 'outline'; plateColor: string; plateOpacity: number; plateRadius: number
-  zone: string; label: string
+  zone: string; label: string; spacing: number; dateStyle: 'long' | 'medium' | 'short' | 'iso'; dateSize: number
 }
 interface W { on: boolean; position: Position; size: number }
 export interface Widgets {
@@ -38,6 +38,7 @@ export interface Widgets {
   stats: W
   countdown: W & { label: string; date: string }
   note: W & { text: string }
+  caption: W
 }
 export interface Style { look: Look; transition: Transition; effects: Effect[]; clock: Clock; widgets: Widgets }
 /** Themes may leave out anything they do not care about. */
@@ -47,19 +48,22 @@ export interface Theme { id: string; name: string; note: string; style: PartialS
 export interface Performance {
   renderer: 'live' | 'still'; fps: number; quality: number; pauseWhenCovered: 'maximized' | 'fullscreen' | 'never'
   pauseOnBattery: boolean; pauseWhenLocked: boolean; volume: number; videoHeight: number; cacheMb: number
+  releaseAfter: number; restApps: string[]
 }
 export interface DesktopCfg {
   taskbarVisibility: 'leave' | 'show' | 'autohide' | 'hidden'; taskbarOpacity: number
   taskbarAlign: 'leave' | 'left' | 'center'; taskbarSearch: 'leave' | 'hide' | 'icon' | 'box'
   taskView: 'leave' | 'show' | 'hide'; colorMode: 'leave' | 'light' | 'dark'; hideIcons: boolean; mirrorToSystem: boolean
 }
+export interface Night { on: boolean; from: string; to: string; dim: number; warmth: number }
 export interface Config {
   library: Item[]; modes: Mode[]; feeds: Feed[]; activeMode: string; monitors: Record<string, MonitorCfg>
   layout: 'independent' | 'same' | 'span'
-  rotation: { seconds: number; order: 'shuffle' | 'sequence' | 'newest'; changeOnStart: boolean; favouritesOften: boolean }
+  rotation: { seconds: number; order: 'shuffle' | 'sequence' | 'newest'; changeOnStart: boolean; favouritesOften: boolean; changeOnUnlock: boolean }
+  night: Night
   schedule: { enabled: boolean; rules: Rule[] }
   style: Style; themes: Theme[]; performance: Performance; desktop: DesktopCfg
-  hotkeys: { enabled: boolean; next: string; previous: string; pause: string; mode: string }
+  hotkeys: { enabled: boolean; next: string; previous: string; pause: string; mode: string; favourite: string; hide: string }
   app: { appearance: 'system' | 'light' | 'dark'; accent: string; autostart: boolean; startHidden: boolean; welcomed: boolean }
 }
 export interface MonitorState {
@@ -72,8 +76,9 @@ export interface Caps {
 }
 
 /** What one wallpaper page is told to show. */
-export interface SceneItem { id: string; kind: Kind; url: string; title: string; focus: [number, number]; width: number; height: number }
+export interface SceneItem { id: string; kind: Kind; url: string; title: string; credit?: string; focus: [number, number]; width: number; height: number }
 export interface Scene {
+  night?: { dim: number; warmth: number } | null
   monitor: { x: number; y: number; width: number; height: number } | null
   span: { x: number; y: number; width: number; height: number } | null
   items: SceneItem[]; style: Style; paused: boolean; performance: Performance

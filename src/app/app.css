@@ -37,6 +37,7 @@ input[type=text], input[type=search], input[type=time], input[type=date], input[
 }
 .sheet input:not([type=range]):not([type=color]), .sheet select, .sheet textarea { background: var(--ground); }
 input[type=color] { width: 40px; height: 28px; padding: 2px; border: 1px solid var(--line); border-radius: 7px; background: none; cursor: pointer; }
+input[type=time] { min-width: 118px; }
 select { cursor: pointer; max-width: 100%; }
 
 .sheet { background: var(--sheet); border-radius: 12px; padding: 18px 20px; }

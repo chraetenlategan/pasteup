@@ -1,6 +1,6 @@
 use crate::{open_settings, Shared};
 use tauri::{
-    menu::{Menu, MenuItem, PredefinedMenuItem, Submenu},
+    menu::{CheckMenuItem, Menu, MenuItem, PredefinedMenuItem, Submenu},
     tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent},
     AppHandle, Manager,
 };
@@ -22,10 +22,9 @@ pub fn build(app: &AppHandle) -> tauri::Result<()> {
                 "open" => open_settings(app),
                 "next" => engine.next(None),
                 "previous" => engine.previous(None),
-                "pause" => {
-                    engine.set_paused(!engine.is_paused());
-                    refresh(app);
-                }
+                "pause" => engine.set_paused(!engine.is_paused()),
+                "favourite" => engine.favourite_here(),
+                "hide" => engine.hide_here(),
                 "quit" => app.exit(0),
                 id => {
                     if let Some(m) = id.strip_prefix("mode:") {
@@ -42,10 +41,10 @@ fn menu(app: &AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
     let engine = app.state::<Shared>();
     let item = |id: &str, text: &str| MenuItem::with_id(app, id, text, true, None::<&str>);
     let modes = Submenu::new(app, "Mode", true)?;
-    modes.append(&item("mode:all", "Everything")?)?;
-    modes.append(&item("mode:favourites", "Favourites")?)?;
-    for m in engine.config().modes {
-        modes.append(&item(&format!("mode:{}", m.id), &m.name)?)?;
+    let cfg = engine.config();
+    let named = cfg.modes.iter().map(|m| (m.id.as_str(), m.name.as_str()));
+    for (id, name) in [("all", "Everything"), ("favourites", "Favourites")].into_iter().chain(named) {
+        modes.append(&CheckMenuItem::with_id(app, format!("mode:{id}"), name, true, cfg.active_mode == id, None::<&str>)?)?;
     }
     Menu::with_items(
         app,
@@ -56,6 +55,9 @@ fn menu(app: &AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
             &item("previous", "Previous wallpaper")?,
             &item("pause", if engine.is_paused() { "Resume" } else { "Pause" })?,
             &modes,
+            &PredefinedMenuItem::separator(app)?,
+            &item("favourite", "Favourite this picture, or undo")?,
+            &item("hide", "Never show this picture again")?,
             &PredefinedMenuItem::separator(app)?,
             &item("quit", "Quit")?,
         ],

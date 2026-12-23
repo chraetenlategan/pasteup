@@ -1,6 +1,6 @@
 import type { Caps, Config, MonitorState } from '../shared/types'
 
-export interface AppState { config: Config; runtime: { monitors: MonitorState[]; paused: boolean } }
+export interface AppState { config: Config; runtime: { monitors: MonitorState[]; paused: boolean; keyProblems?: string[] } }
 export interface AddResult { links: number; added: number; feeds: number; errors: { link: string; reason: string }[] }
 export interface Boot extends AppState { caps: Caps; version: string; base: string }
 
@@ -15,6 +15,8 @@ export interface Backend {
   add(text: string, modes: string[]): Promise<AddResult>
   updateItems(ids: string[], patch: object): Promise<void>
   removeItems(ids: string[]): Promise<void>
+  undoRemoval(): Promise<boolean>
+  runningPrograms(): Promise<string[]>
   retryItems(ids: string[]): Promise<void>
   removeFeed(id: string, withItems: boolean): Promise<void>
   syncFeeds(id: string): Promise<number>

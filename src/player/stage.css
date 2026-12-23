@@ -1,6 +1,6 @@
 .stage { position: relative; width: 100%; height: 100%; overflow: hidden; background: #1e1724; contain: strict; user-select: none; cursor: default; }
 .stage [hidden] { display: none !important; }
-.stage .media, .stage .slide, .stage .water, .stage .fx, .stage .tint, .stage .vignette, .stage .grain, .stage .front { position: absolute; inset: 0; width: 100%; height: 100%; }
+.stage .media, .stage .slide, .stage .water, .stage .fx, .stage .tint, .stage .vignette, .stage .grain, .stage .front, .stage .night { position: absolute; inset: 0; width: 100%; height: 100%; }
 .stage .slide { overflow: hidden; }
 .stage .slide > img, .stage .slide > video, .stage .slide > canvas { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
 .stage .slide > .behind { inset: 0; object-fit: cover; filter: blur(calc(var(--u) * 4)) brightness(.6); transform: scale(1.12); }
@@ -11,6 +11,8 @@
   mix-blend-mode: overlay;
   background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 1.6 -.3'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23n)'/%3E%3C/svg%3E");
 }
+
+.stage .night { mix-blend-mode: multiply; pointer-events: none; transition: background-color 2s; }
 
 /* Where things sit. All sizes are in hundredths of the screen height, so the
    small preview in the settings window looks exactly like the real thing. */
@@ -31,8 +33,8 @@
 .stage .line { font: 500 calc(var(--u) * var(--size)) / 1.35 'Hanken Grotesk Variable', system-ui, sans-serif; white-space: pre-wrap; max-width: calc(var(--u) * 80); }
 .stage .stats { font-family: 'JetBrains Mono Variable', monospace; white-space: pre; }
 
-.stage .clock { font-size: calc(var(--u) * var(--size)); line-height: .95; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
-.stage .clock .date, .stage .clock .zone { font: 500 calc(max(var(--u) * 1.8, 1em * .17)) / 1.3 'Hanken Grotesk Variable', system-ui, sans-serif; letter-spacing: 0; margin-top: .5em; }
+.stage .clock { font-size: calc(var(--u) * var(--size)); line-height: .95; letter-spacing: calc(-.02em + var(--spacing, 0) * 1em); font-variant-numeric: tabular-nums; }
+.stage .clock .date, .stage .clock .zone { font: 500 calc(max(var(--u) * 1.8, 1em * .17) * var(--date, 1)) / 1.3 'Hanken Grotesk Variable', system-ui, sans-serif; letter-spacing: 0; margin-top: .5em; }
 .stage .clock .zone { margin: 0 0 .4em; color: var(--accent); }
 .stage .clock .colon { opacity: .65; margin: 0 .03em; position: relative; top: -.05em; }
 .stage .clock small { font-size: .3em; margin-left: .35em; letter-spacing: 0; color: var(--accent); }
@@ -41,7 +43,7 @@
 .stage .clock[data-face=stacked] .second-line { color: var(--accent); }
 .stage .clock[data-face=words] .face { max-width: 8em; line-height: 1.02; }
 .stage .clock[data-face=analog] svg, .stage .clock[data-face=ring] svg { width: 1em; height: 1em; display: block; overflow: visible; filter: drop-shadow(0 calc(var(--u) * .3) calc(var(--u) * 1) rgb(0 0 0 / calc(var(--shadow) * 100%))); }
-.stage .clock[data-face=analog] .date, .stage .clock[data-face=ring] .date { font-size: max(var(--u) * 1.8, .07em); text-align: center; }
+.stage .clock[data-face=analog] .date, .stage .clock[data-face=ring] .date { font-size: calc(max(var(--u) * 1.8, .07em) * var(--date, 1)); text-align: center; }
 .clock svg line { stroke: var(--ink); stroke-linecap: round; }
 .clock svg line.min { stroke-width: .5; opacity: .6; }
 .clock svg line.hr { stroke-width: 1.3; }

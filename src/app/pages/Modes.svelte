@@ -1,7 +1,7 @@
 <script lang="ts">
   import type { Mode, Rule } from '../../shared/types'
   import Switch from '../Switch.svelte'
-  import { allModes, allThemes, api, every, inMode, INTERVALS, run, s, set, uid } from '../store.svelte'
+  import { drop, allModes, allThemes, api, every, inMode, INTERVALS, run, s, set, uid } from '../store.svelte'
 
   const COLORS = ['#4f8f5b', '#c8503c', '#4a6fa5', '#7a5aa6', '#c58b2a', '#b8325a', '#3a8f94', '#6b6470']
   const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
@@ -33,7 +33,7 @@
       </select>
       <span class="grow"></span>
       <button class="btn" disabled={s.config.activeMode === m.id} onclick={() => run(api.setMode(m.id))}>{s.config.activeMode === m.id ? 'Showing' : 'Show'}</button>
-      <button class="btn quiet bad" title="Its pictures stay in your library" onclick={() => set('modes', snap().filter((x) => x.id !== m.id))}>Delete</button>
+      <button class="btn quiet bad" title="Its pictures stay in your library" onclick={() => drop('modes', snap().filter((x) => x.id !== m.id), `Deleted the mode “${m.name}”.`)}>Delete</button>
     </div>
   {/each}
   <form class="row" onsubmit={(e) => { e.preventDefault(); create() }}>

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { inWords, timeIn } from './clock'
+import { search } from '../app/find'
+import { dateText, inWords, timeIn } from './clock'
 import { arrange } from './media'
 import { countdown, greeting, weatherName } from './widgets'
 
@@ -39,4 +40,15 @@ describe('widgets', () => {
     expect(countdown('nonsense', now)).toBe('')
   })
   it('names the weather', () => { expect(weatherName(0)).toBe('Clear'); expect(weatherName(95)).toBe('Thunderstorm') })
+})
+
+describe('finding a setting', () => {
+  it('knows other words for it', () => expect(search('ram').map((h) => h.label)).toContain('Free its memory'))
+  it('puts a match on the name first', () => expect(search('rain')[0].label).toBe('Rain'))
+  it('needs every word', () => expect(search('taskbar banana')).toEqual([]))
+})
+
+describe('dateText', () => {
+  it('writes ISO dates in ISO order', () => expect(dateText('iso', new Date(2026, 11, 23))).toBe('2026-12-23'))
+  it('survives an unknown zone', () => expect(dateText('iso', new Date(2026, 11, 23), 'Mars/Base')).toBe('2026-12-23'))
 })

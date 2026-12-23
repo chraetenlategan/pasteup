@@ -116,13 +116,21 @@ impl Cache {
             .flatten()
             .filter_map(|e| {
                 let m = e.metadata().ok()?;
-                m.is_file().then(|| (e.path(), m.len(), m.modified().unwrap_or(SystemTime::UNIX_EPOCH)))
+                (m.is_file() && e.path().extension().is_none_or(|x| x != "part")).then(|| (e.path(), m.len(), m.modified().unwrap_or(SystemTime::UNIX_EPOCH)))
             })
             .collect()
     }
 
     pub fn size(&self) -> u64 {
-        self.files().iter().map(|f| f.1).sum()
+        let thumbs: u64 = fs::read_dir(self.dir.join("thumbs")).into_iter().flatten().flatten().filter_map(|e| Some(e.metadata().ok()?.len())).sum();
+        self.files().iter().map(|f| f.1).sum::<u64>() + thumbs
+    }
+
+    pub fn clear(&self) {
+        self.prune(0);
+        for e in fs::read_dir(self.dir.join("thumbs")).into_iter().flatten().flatten() {
+            let _ = fs::remove_file(e.path());
+        }
     }
 
     /// Drops the least recently used files until under the limit.

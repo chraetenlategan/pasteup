@@ -26,5 +26,24 @@
     "clock": { "on": true, "face": "digital", "font": "Caveat", "weight": 600, "position": "top-right", "size": 17, "color": "#ffffff", "plate": "none" } } },
   { "id": "departures", "name": "Departures", "note": "Split-flap clock on a dark plate.", "style": {
     "look": { "vignette": 0.35 }, "effects": [],
-    "clock": { "on": true, "face": "flip", "font": "Hanken Grotesk Variable", "weight": 700, "seconds": true, "position": "bottom", "size": 14, "color": "#f5efe2", "plate": "none" } } }
+    "clock": { "on": true, "face": "flip", "font": "Hanken Grotesk Variable", "weight": 700, "seconds": true, "position": "bottom", "size": 14, "color": "#f5efe2", "plate": "none" } } },
+  { "id": "summer-night", "name": "Summer night", "note": "Fireflies in the dark, a handwritten hour.", "style": {
+    "look": { "brightness": 0.62, "saturate": 0.85, "tint": "#14314a", "tintAmount": 0.22, "vignette": 0.5 },
+    "effects": [ { "kind": "fireflies", "amount": 0.5, "speed": 0.3, "size": 0.45, "wind": 0, "color": "#e9ff8a" } ],
+    "transition": { "kind": "fade", "seconds": 3 },
+    "clock": { "on": true, "face": "words", "font": "Caveat", "weight": 600, "position": "bottom-left", "size": 11, "color": "#f4f7dc", "plate": "none" } } },
+  { "id": "undertow", "name": "Undertow", "note": "Bubbles, swaying light, deep blue.", "style": {
+    "look": { "brightness": 0.78, "saturate": 0.9, "hue": 0, "tint": "#04506b", "tintAmount": 0.34, "vignette": 0.45, "motion": "drift", "motionAmount": 0.3 },
+    "effects": [ { "kind": "bubbles", "amount": 0.35, "speed": 0.3, "size": 0.4, "wind": 0.1, "color": "#d8f3ff" }, { "kind": "heat", "amount": 0.25, "speed": 0.2, "size": 0.7, "wind": 0, "color": "#ffffff" } ],
+    "clock": { "on": true, "face": "ring", "font": "Hanken Grotesk Variable", "weight": 500, "position": "middle", "size": 34, "color": "#e6fbff", "accent": "#6fe0e6", "plate": "none" } } },
+  { "id": "channel-four", "name": "Channel four", "note": "A set that has been on all night.", "style": {
+    "look": { "contrast": 1.2, "saturate": 0.55, "brightness": 0.88, "grain": 0.6, "vignette": 0.65 },
+    "effects": [ { "kind": "scanlines", "amount": 0.45, "speed": 0.3, "size": 0.4, "wind": 0, "color": "#000000" } ],
+    "transition": { "kind": "none", "seconds": 0.2 },
+    "clock": { "on": true, "face": "digital", "font": "JetBrains Mono Variable", "weight": 700, "seconds": true, "dateStyle": "iso", "position": "top-left", "size": 7, "color": "#d9ffd0", "accent": "#d9ffd0", "plate": "none" } } },
+  { "id": "gallery", "name": "Gallery", "note": "Whole pictures on a blurred wall, with a label.", "style": {
+    "look": { "fit": "backdrop", "vignette": 0.1 }, "effects": [],
+    "transition": { "kind": "doors", "seconds": 1.8 },
+    "clock": { "on": true, "face": "digital", "font": "Hanken Grotesk Variable", "weight": 500, "position": "bottom-left", "size": 5, "color": "#ffffff", "spacing": 0.02, "dateStyle": "medium", "plate": "none" },
+    "widgets": { "caption": { "on": true, "position": "bottom-right", "size": 2 } } } }
 ]

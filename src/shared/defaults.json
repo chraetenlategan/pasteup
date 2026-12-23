@@ -11,7 +11,8 @@
   "activeMode": "all",
   "monitors": {},
   "layout": "independent",
-  "rotation": { "seconds": 600, "order": "shuffle", "changeOnStart": true, "favouritesOften": true },
+  "rotation": { "seconds": 600, "order": "shuffle", "changeOnStart": true, "favouritesOften": true, "changeOnUnlock": false },
+  "night": { "on": false, "from": "21:00", "to": "07:00", "dim": 0.35, "warmth": 0.5 },
   "schedule": { "enabled": false, "rules": [] },
   "style": {
     "look": {
@@ -25,25 +26,28 @@
       "on": true, "face": "digital", "font": "Bricolage Grotesque Variable", "weight": 600,
       "hour24": true, "seconds": false, "date": true, "position": "bottom-left", "x": 5, "y": 8,
       "size": 13, "color": "#ffffff", "accent": "#f2b8c6", "opacity": 1, "shadow": 0.5,
-      "plate": "none", "plateColor": "#1e1724", "plateOpacity": 0.45, "plateRadius": 3, "zone": "", "label": ""
+      "plate": "none", "plateColor": "#1e1724", "plateOpacity": 0.45, "plateRadius": 3, "zone": "", "label": "",
+      "spacing": 0, "dateStyle": "long", "dateSize": 1
     },
     "widgets": {
       "greeting": { "on": false, "name": "", "position": "top-left", "size": 3 },
       "weather": { "on": false, "place": "", "lat": null, "lon": null, "units": "celsius", "position": "top-right", "size": 3 },
       "stats": { "on": false, "position": "bottom-right", "size": 2.2 },
       "countdown": { "on": false, "label": "", "date": "", "position": "top-right", "size": 3 },
-      "note": { "on": false, "text": "", "position": "middle-right", "size": 2.4 }
+      "note": { "on": false, "text": "", "position": "middle-right", "size": 2.4 },
+      "caption": { "on": false, "position": "bottom-right", "size": 2 }
     }
   },
   "themes": [],
   "performance": {
     "renderer": "live", "fps": 30, "quality": 1, "pauseWhenCovered": "maximized", "pauseOnBattery": false,
-    "pauseWhenLocked": true, "volume": 0, "videoHeight": 1080, "cacheMb": 2048
+    "pauseWhenLocked": true, "volume": 0, "videoHeight": 1080, "cacheMb": 2048,
+    "releaseAfter": 5, "restApps": []
   },
   "desktop": {
     "taskbarVisibility": "leave", "taskbarOpacity": 100, "taskbarAlign": "leave", "taskbarSearch": "leave",
     "taskView": "leave", "widgetsButton": "leave", "colorMode": "leave", "hideIcons": false, "mirrorToSystem": false
   },
-  "hotkeys": { "enabled": true, "next": "Ctrl+Alt+Right", "previous": "Ctrl+Alt+Left", "pause": "Ctrl+Alt+Space", "mode": "Ctrl+Alt+M" },
+  "hotkeys": { "enabled": true, "next": "Ctrl+Alt+Right", "previous": "Ctrl+Alt+Left", "pause": "Ctrl+Alt+P", "mode": "Ctrl+Alt+M", "favourite": "Ctrl+Alt+F", "hide": "" },
   "app": { "appearance": "system", "accent": "#1f7a6b", "autostart": false, "startHidden": false, "welcomed": false }
 }

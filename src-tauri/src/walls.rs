@@ -1,7 +1,7 @@
 //! One borderless web view per monitor, kept in step with the configuration.
 
 use crate::{engine::Engine, platform::{self, MonitorInfo}};
-use std::{collections::BTreeMap, path::PathBuf, sync::Arc};
+use std::{collections::BTreeMap, path::PathBuf, sync::Arc, time::{Duration, Instant}};
 use tauri::{AppHandle, Manager, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
 
 pub fn read_monitors(app: &AppHandle) -> Vec<MonitorInfo> {
@@ -29,9 +29,14 @@ pub fn read_monitors(app: &AppHandle) -> Vec<MonitorInfo> {
     v
 }
 
+/// A page that has not listened for this long is taken to be gone.
+const SILENCE: Duration = Duration::from_secs(40);
+
 #[derive(Default)]
 pub struct Walls {
     open: BTreeMap<String, (MonitorInfo, WebviewWindow)>,
+    /// When each page was last known to be listening.
+    heard: BTreeMap<String, Instant>,
     serial: u32,
     stills: Vec<PathBuf>,
 }
@@ -47,7 +52,24 @@ impl Walls {
             self.close_all(app);
             crate::commands::apply_desktop(app, engine);
         }
-        let wanted: Vec<MonitorInfo> = if live { engine.monitors().into_iter().filter(|m| cfg.monitor(&m.key).enabled).collect() } else { vec![] };
+        // A page whose browser process crashed goes silent: hang a fresh one.
+        for (k, (_, w)) in &self.open {
+            let heard = self.heard.entry(k.clone()).or_insert_with(Instant::now);
+            if engine.viewers(k) > 0 {
+                *heard = Instant::now();
+            } else if heard.elapsed() > SILENCE {
+                log::warn!("the wallpaper on {k} stopped answering, hanging it again");
+                let _ = w.destroy();
+            }
+        }
+        let heard = &self.heard;
+        self.open.retain(|k, _| heard.get(k).is_none_or(|t| t.elapsed() <= SILENCE));
+        let open = &self.open;
+        self.heard.retain(|k, _| open.contains_key(k));
+
+        // Out of sight for long enough, a page is closed to give its memory back.
+        let keep = |m: &MonitorInfo| cfg.monitor(&m.key).enabled && !engine.long_unseen(&m.key, cfg.performance.release_after);
+        let wanted: Vec<MonitorInfo> = if live { engine.monitors().into_iter().filter(keep).collect() } else { vec![] };
         let stale: Vec<String> = self.open.iter().filter(|(_, (m, _))| !wanted.contains(m)).map(|(k, _)| k.clone()).collect();
         for k in stale {
             if let Some((_, w)) = self.open.remove(&k) {

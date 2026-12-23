@@ -5,14 +5,24 @@
 
   let filter = $state('all')
   let find = $state('')
+  let kind = $state('')
+  let sort = $state(localStorage.getItem('sort') ?? 'new')
+  let wide = $state(+(localStorage.getItem('wide') ?? 158))
+  $effect(() => { localStorage.setItem('sort', sort); localStorage.setItem('wide', String(wide)) })
   let picked = $state<string[]>([])
   let limit = $state(120)
   let last = -1
+  const ORDER: Record<string, (a: Item, b: Item) => number> = {
+    old: (a, b) => a.added - b.added, title: (a, b) => (a.title || '\uffff').localeCompare(b.title || '\uffff'),
+    size: (a, b) => b.width * b.height - a.width * a.height,
+  }
   const words = $derived(find.toLowerCase().trim())
   const items = $derived(
     (filter === 'broken' ? s.config.library.filter((i) => i.error) : filter === 'hidden' ? s.config.library.filter((i) => i.hidden) : inMode(filter))
-      .filter((i) => !words || `${i.title} ${i.credit} ${i.src}`.toLowerCase().includes(words)).toReversed(),
+      .filter((i) => (!kind || i.kind === kind) && (!words || `${i.title} ${i.credit} ${i.src}`.toLowerCase().includes(words))).toReversed()
+      .sort(ORDER[sort] ?? (() => 0)),
   )
+  const kinds = $derived([...new Set(s.config.library.map((i) => i.kind))])
   const broken = $derived(s.config.library.filter((i) => i.error).length)
   const hidden = $derived(s.config.library.filter((i) => i.hidden).length)
   const chosen = $derived(s.config.library.filter((i) => picked.includes(i.id)))
@@ -35,7 +45,12 @@
     const n = picked.length
     await run(api.removeItems($state.snapshot(picked)))
     picked = []
-    say(`Removed ${n} ${n === 1 ? 'item' : 'items'}.`)
+    say(`Removed ${n} ${n === 1 ? 'item' : 'items'}.`, false, undo)
+  }
+  const undo = () => void run(api.undoRemoval())
+  async function leave(id: string, name: string, withItems: boolean) {
+    await run(api.removeFeed(id, withItems))
+    say(withItems ? `Removed “${name}” and its items.` : `Stopped following “${name}”.`, false, undo)
   }
   async function sync(id: string) {
     const n = await run(api.syncFeeds(id))
@@ -56,6 +71,7 @@
 <svelte:window onkeydown={(e) => {
   if ((e.target as HTMLElement).closest('input, textarea, select')) return
   if (e.key === 'Escape') picked = []
+  if (e.key === 'Delete' && picked.length) void remove()
   if (e.key === 'a' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); picked = items.map((i) => i.id) }
 }} />
 
@@ -71,8 +87,8 @@
         <select aria-label="How often to check {f.name}" value={f.hours} onchange={(e) => set(`feeds.${i}.hours`, +e.currentTarget.value)}>
           {#each [[1, 'Every hour'], [6, 'Every 6 hours'], [24, 'Every day'], [168, 'Every week']] as [h, n] (h)}<option value={h}>{n}</option>{/each}
         </select>
-        <button class="btn quiet" onclick={() => run(api.removeFeed(f.id, false))}>Unfollow</button>
-        <button class="btn quiet bad" onclick={() => run(api.removeFeed(f.id, true))}>Remove with items</button>
+        <button class="btn quiet" onclick={() => leave(f.id, f.name, false)}>Unfollow</button>
+        <button class="btn quiet bad" onclick={() => leave(f.id, f.name, true)}>Remove with items</button>
       </div>
     {/each}
   </section>
@@ -84,12 +100,21 @@
   {/each}
   {#if hidden}<button class="chip" aria-pressed={filter === 'hidden'} onclick={() => (filter = 'hidden')}>Hidden<span class="n">{hidden}</span></button>{/if}
   {#if broken}<button class="chip" aria-pressed={filter === 'broken'} onclick={() => (filter = 'broken')}>Not working<span class="n">{broken}</span></button>{/if}
-  <span class="grow"></span>
-  <input type="search" placeholder="Search titles" aria-label="Search titles" bind:value={find} />
 </div>
+{#if s.config.library.length}
+  <div class="row wrap tools">
+    <span class="soft small grow">{items.length} {items.length === 1 ? 'item' : 'items'}. Double-click shows one now.</span>
+    <input type="search" placeholder="Search titles" aria-label="Search titles" bind:value={find} />
+    {#if kinds.length > 1}
+      <select aria-label="Kind" bind:value={kind}><option value="">Every kind</option>{#each kinds as k (k)}<option value={k}>{{ image: 'Pictures', video: 'Videos', youtube: 'YouTube', scene: 'Drawn scenes' }[k]}</option>{/each}</select>
+    {/if}
+    <select aria-label="Sort by" bind:value={sort}><option value="new">Newest first</option><option value="old">Oldest first</option><option value="title">By title</option><option value="size">Largest first</option></select>
+    <select aria-label="Picture size" bind:value={wide}><option value={110}>Small</option><option value={158}>Medium</option><option value={250}>Large</option></select>
+  </div>
+{/if}
 
 {#if items.length}
-  <div class="grid">
+  <div class="grid" style:columns="{wide}px">
     {#each items.slice(0, limit) as i, at (i.id)}
       <button class={['card', { dim: i.hidden || i.error }]} aria-pressed={picked.includes(i.id)} title={i.error ?? i.title} onclick={(e) => pick(e, i, at)} ondblclick={() => run(api.show(i.id, null))}>
         {#if i.kind === 'scene'}<span class="scene {i.media}"></span>{:else}<img src={api.thumb(i.id)} alt={i.title} loading="lazy" onerror={(e) => ((e.currentTarget as HTMLElement).style.visibility = 'hidden')} />{/if}
@@ -101,7 +126,7 @@
   {#if items.length > limit}<div {@attach more} style:height="1px"></div>{/if}
 {:else}
   <div class="sheet stack empty">
-    <h2>{words ? 'No titles match that search' : s.config.library.length ? 'Nothing filed here yet' : 'Your library is empty'}</h2>
+    <h2>{words || kind ? 'Nothing matches' : s.config.library.length ? 'Nothing filed here yet' : 'Your library is empty'}</h2>
     {#if !s.config.library.length}
       <p class="soft">Paste a link above, or start with scenes that your graphics card draws itself.</p>
       <button class="btn main" onclick={() => run(api.add(SCENES.map((x) => `scene:${x}`).join('\n'), []))}>Add the six built-in scenes</button>
@@ -138,7 +163,8 @@
 {/if}
 
 <style>
-  .grid { columns: 158px; column-gap: 10px; padding-bottom: 130px; }
+  .tools { margin: -6px 0 -4px; } .tools select, .tools input { padding-block: 4px; font-size: 13px; }
+  .grid { column-gap: 10px; padding-bottom: 130px; }
   .card { display: block; width: 100%; margin: 0 0 10px; padding: 0; border: 0; border-radius: 8px; overflow: hidden; position: relative; background: var(--well); cursor: pointer; break-inside: avoid; min-height: 60px; }
   .card img { display: block; width: 100%; }
   .card[aria-pressed=true] { outline: 3px solid var(--accent); outline-offset: 2px; }

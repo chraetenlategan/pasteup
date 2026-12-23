@@ -2,12 +2,21 @@
   import Pick from '../Pick.svelte'
   import Range from '../Range.svelte'
   import Switch from '../Switch.svelte'
-  import { api, run, s, say, set } from '../store.svelte'
+  import { api, resetSettings, run, s, say, set } from '../store.svelte'
   let used = $state<number | null>(null)
   void api.cacheSize().then((n) => (used = n))
   const mb = (n: number) => (n > 1e9 ? `${(n / 1e9).toFixed(1)} GB` : `${Math.round(n / 1e6)} MB`)
-  const KEYS = [['next', 'Next picture'], ['previous', 'Previous picture'], ['pause', 'Pause or resume'], ['mode', 'Next mode']] as const
+  const KEYS = [['next', 'Next picture'], ['previous', 'Previous picture'], ['pause', 'Pause or resume'], ['mode', 'Next mode'], ['favourite', 'Favourite this picture'], ['hide', 'Never show this picture again']] as const
   let listening = $state('')
+  let program = $state('')
+  let running = $state<string[]>([])
+  const look = () => { if (!running.length) void api.runningPrograms().then((p) => (running = p)) }
+  const apps = $derived(s.config.performance.restApps)
+  function addApp() {
+    const n = program.trim().replace(/^.*[\\/]/, '').replace(/\.exe$/i, '').toLowerCase()
+    if (n && !apps.includes(n)) set('performance.restApps', [...apps, n])
+    program = ''
+  }
 
   function capture(e: KeyboardEvent, which: string) {
     e.preventDefault()
@@ -30,6 +39,18 @@
     {#if s.caps.coverDetection}<Pick path="performance.pauseWhenCovered" label="Rest when" options={[['maximized', 'A window is maximised'], ['fullscreen', 'Something is full screen'], ['never', 'Never']]} />{/if}
     <Switch path="performance.pauseOnBattery" label="Rest on battery" />
     <Switch path="performance.pauseWhenLocked" label="Rest while the screen is locked" />
+    {#if !api.demo}
+      <div class="setting"><span class="label">Rest for programs</span>
+        <form class="row wrap" onsubmit={(e) => { e.preventDefault(); addApp() }}>
+          {#each apps as a (a)}<span class="chip">{a}<button type="button" class="x" aria-label="Stop resting for {a}" onclick={() => set('performance.restApps', apps.filter((x) => x !== a))}>×</button></span>{/each}
+          <input type="text" list="programs" aria-label="Program name" placeholder="Game or editor" bind:value={program} onfocus={look} style:width="150px" />
+          <datalist id="programs">{#each running as p (p)}<option value={p}></option>{/each}</datalist>
+          <button class="btn" disabled={!program.trim()}>Add</button>
+        </form></div>
+      <p class="soft small">The wallpaper stands still while any of these is open, even in a small window.</p>
+      <Pick path="performance.releaseAfter" label="Free its memory" options={[[1, 'After 1 min'], [5, 'After 5 min'], [30, 'After 30 min'], [0, 'Never']]} />
+      <p class="soft small">Once nobody has been able to see it for that long. Coming back takes a few seconds, with the ordinary system wallpaper showing until then.</p>
+    {/if}
     <Pick path="performance.fps" label="Smoothness" options={[[15, '15'], [24, '24'], [30, '30'], [60, '60 fps']]} />
     <Pick path="performance.quality" label="Effect detail" options={[[0.5, 'Low'], [0.75, 'Medium'], [1, 'Full']]} />
     <Pick path="performance.videoHeight" label="YouTube size" options={[[480, '480p'], [720, '720p'], [1080, '1080p'], [2160, '4K']]} />
@@ -41,6 +62,7 @@
     <h2>Keys</h2>
     <Switch path="hotkeys.enabled" label="Work everywhere, even in other programs" />
     {#if s.config.hotkeys.enabled}
+      {#if s.runtime.keyProblems?.length}<div class="note small">{#each s.runtime.keyProblems as p (p)}<p>{p}</p>{/each}<p>Choose other keys below.</p></div>{/if}
       {#each KEYS as [k, n] (k)}
         <div class="setting"><span class="label">{n}</span>
           <button class="btn keys" onclick={() => (listening = k)} onblur={() => (listening = '')} onkeydown={(e) => { if (listening === k) capture(e, k) }}>
@@ -66,7 +88,13 @@
     <Pick path="performance.cacheMb" label="Keep at most" options={[[512, '500 MB'], [2048, '2 GB'], [8192, '8 GB']]} />
   {/if}
   <div class="row"><button class="btn" onclick={backup}>Save a backup</button><button class="btn" onclick={() => run(api.open().then((m) => { if (m) say(m) }))}>Restore from a file</button></div>
-  <p class="soft small">Version {s.version}</p>
+  <div class="row"><button class="btn" onclick={resetSettings}>Reset all settings</button><span class="soft small">Your pictures, boards, modes and saved themes stay.</span></div>
+  <div class="row"><span class="soft small grow">Version {s.version}</span><button class="btn quiet" onclick={() => api.openLink('https://github.com/chraetenlategan/pasteup/releases')}>See what is new</button></div>
 </section>
 
-<style>.keys { min-width: 190px; justify-self: start; }</style>
+<style>
+  .keys { min-width: 190px; justify-self: start; }
+  .chip { cursor: default; padding-right: 6px; }
+  .x { border: 0; background: none; padding: 0 5px; cursor: pointer; color: var(--soft); border-radius: 99px; }
+  .x:hover { color: var(--madder); }
+</style>

@@ -16,7 +16,7 @@ const stage = new Stage(document.getElementById('stage')!, {
   onFailed: (id, error) => { if (!id.startsWith('scene:')) report({ id, error }) },
 })
 
-const events = new EventSource(`${base}/events?monitor=${encodeURIComponent(params.get('monitor') ?? '')}`)
+const events = new EventSource(`${base}/events?monitor=${encodeURIComponent(params.get('monitor') ?? '')}${preview ? '' : '&wall=1'}`)
 events.addEventListener('scene', (e) => stage.update(JSON.parse(e.data) as Scene))
 events.addEventListener('stats', (e) => stage.stats(JSON.parse(e.data)))
 events.addEventListener('cursor', (e) => { const [x, y] = JSON.parse(e.data); stage.cursor(x, y) })

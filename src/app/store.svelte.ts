@@ -15,7 +15,9 @@ export const s = $state({
   monitor: '' as string,
   at: Date.now(),
   adding: null as null | { done: number; total: number; link: string },
-  toast: null as null | { text: string; bad?: boolean },
+  toast: null as null | { text: string; bad?: boolean; undo?: () => void },
+  /** The evening light sliders are in use, so previews show it whatever the time. */
+  peek: false,
 })
 
 type Json = Record<string, unknown>
@@ -86,10 +88,10 @@ async function flush() {
 }
 
 let toastTimer = 0
-export function say(text: string, bad = false) {
-  s.toast = { text, bad }
+export function say(text: string, bad = false, undo?: () => void) {
+  s.toast = { text, bad, undo: undo && (() => { s.toast = null; undo() }) }
   clearTimeout(toastTimer)
-  toastTimer = window.setTimeout(() => (s.toast = null), bad ? 9000 : 4000)
+  toastTimer = window.setTimeout(() => (s.toast = null), bad || undo ? 9000 : 4000)
 }
 /** Runs an engine call and shows its error, if any, in plain words. */
 export async function run<T>(p: Promise<T>): Promise<T | undefined> {
@@ -128,8 +130,24 @@ export function coveringTheme(key: string): { theme: Theme; by: 'mode' | 'monito
   return b ? { theme: b, by: 'mode', mode: mode!.id } : null
 }
 export function applyTheme(t: Theme) {
-  const base = { ...$state.snapshot(DEFAULT_STYLE), widgets: $state.snapshot(s.config.style.widgets) } as Style
+  const was = $state.snapshot(s.config.style)
+  // Greetings, places and notes are the user's own; the picture label belongs to the look.
+  const base = { ...structuredClone(DEFAULT_STYLE), widgets: { ...$state.snapshot(s.config.style.widgets), caption: DEFAULT_STYLE.widgets.caption } } as Style
   set('style', merge(base, $state.snapshot(t.style)))
+  if (t.name) say(`Using “${t.name}”.`, false, () => set('style', was))
+}
+/** Everything except what the user collected: pictures, boards, modes and saved themes. */
+export function resetSettings() {
+  const parts = ['style', 'performance', 'rotation', 'night', 'desktop', 'hotkeys', 'app', 'layout'] as const
+  const was = parts.map((p) => [p, $state.snapshot(s.config[p])] as const)
+  for (const p of parts) set(p, structuredClone((defaults as Record<string, unknown>)[p]))
+  say('Settings are back to how they started.', false, () => { for (const [p, v] of was) set(p, v) })
+}
+/** Changes a list and offers the old one back. */
+export function drop(path: string, value: unknown, text: string) {
+  const was = $state.snapshot(get(path))
+  set(path, value)
+  say(text, false, () => set(path, was))
 }
 
 export const uid = () => Math.random().toString(36).slice(2, 10)

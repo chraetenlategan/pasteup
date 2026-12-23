@@ -11,7 +11,7 @@ export interface StageOptions {
   onFailed?(id: string, reason: string): void
 }
 
-const KINDS: Transition['kind'][] = ['fade', 'slide', 'unroll', 'zoom', 'iris', 'blur']
+const KINDS: Transition['kind'][] = ['fade', 'slide', 'unroll', 'zoom', 'iris', 'blur', 'wipe', 'doors', 'push']
 
 function frames(kind: Transition['kind']): [Keyframe[], Keyframe[]] {
   const stay = [{ opacity: 1 }, { opacity: 1 }]
@@ -20,6 +20,9 @@ function frames(kind: Transition['kind']): [Keyframe[], Keyframe[]] {
     case 'unroll': return [[{ clipPath: 'inset(0 0 100% 0)' }, { clipPath: 'inset(0)' }], stay]
     case 'zoom': return [[{ opacity: 0, transform: 'scale(1.18)' }, { opacity: 1, transform: 'none' }], stay]
     case 'iris': return [[{ clipPath: 'circle(0 at 50% 50%)' }, { clipPath: 'circle(75% at 50% 50%)' }], stay]
+    case 'wipe': return [[{ clipPath: 'polygon(0 0, 0 0, -40% 100%, -40% 100%)' }, { clipPath: 'polygon(0 0, 140% 0, 100% 100%, -40% 100%)' }], stay]
+    case 'doors': return [[{ clipPath: 'inset(0 50%)' }, { clipPath: 'inset(0)' }], [{ transform: 'none' }, { transform: 'scale(1.06)' }]]
+    case 'push': return [[{ transform: 'translateY(100%)' }, { transform: 'none' }], [{ transform: 'none' }, { transform: 'translateY(-100%)' }]]
     case 'blur': return [[{ opacity: 0, filter: 'blur(3vh)' }, { opacity: 1, filter: 'blur(0)' }], [{ filter: 'blur(0)' }, { filter: 'blur(3vh)' }]]
     default: return [[{ opacity: 0 }, { opacity: 1 }], stay]
   }
@@ -32,6 +35,7 @@ export class Stage {
   private vignette = this.div('vignette')
   private grain = this.div('grain')
   private front = this.div('front')
+  private night = this.div('night')
   private clock = new ClockView()
   private widgets: WidgetsView
   private groups = new Map<Position, HTMLElement>()
@@ -51,7 +55,7 @@ export class Stage {
 
   constructor(private root: HTMLElement, private o: StageOptions = {}) {
     root.classList.add('stage')
-    root.append(this.media, this.tint, this.vignette, this.grain, this.front)
+    root.append(this.media, this.tint, this.vignette, this.grain, this.front, this.night)
     this.widgets = new WidgetsView(this.front)
     this.front.append(this.clock.el)
     this.watcher = new ResizeObserver(() => this.measure())
@@ -74,7 +78,8 @@ export class Stage {
     this.place(scene)
     this.look(scene.style)
     this.clock.update(scene.style.clock)
-    this.widgets.update(scene.style.widgets)
+    this.widgets.update(scene.style.widgets, scene.items[0])
+    this.dusk(scene.night)
     this.anchor(scene.style)
     const key = slideKey(scene)
     if (key !== (this.coming ?? this.slide)?.key) void this.change(scene)
@@ -89,6 +94,13 @@ export class Stage {
       ? { left: `${(-(m.x - s.x) / m.width) * 100}%`, top: `${(-(m.y - s.y) / m.height) * 100}%`, width: `${(s.width / m.width) * 100}%`, height: `${(s.height / m.height) * 100}%` }
       : { left: '0', top: '0', width: '100%', height: '100%' }
     Object.assign(this.media.style, css)
+  }
+
+  /** Evening light: multiplies the whole wall by a darker, warmer white. */
+  private dusk(n: Scene['night']) {
+    const k = n ? 1 - n.dim : 1, w = n?.warmth ?? 0
+    this.night.style.backgroundColor = `rgb(${[1, 1 - w * 0.28, 1 - w * 0.62].map((c) => Math.round(255 * k * c)).join(' ')})`
+    this.night.hidden = !n
   }
 
   private look({ look: l, effects }: Style) {

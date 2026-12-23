@@ -1,4 +1,4 @@
-import type { Widgets } from '../shared/types'
+import type { SceneItem, Widgets } from '../shared/types'
 
 const WMO: [number, string][] = [
   [0, 'Clear'], [2, 'Partly cloudy'], [3, 'Overcast'], [48, 'Fog'], [57, 'Drizzle'], [67, 'Rain'], [77, 'Snow'], [82, 'Showers'], [86, 'Snow showers'], [99, 'Thunderstorm'],
@@ -32,7 +32,7 @@ export class WidgetsView {
   private weather: { key: string; at: number; text: string } = { key: '', at: 0, text: '' }
 
   constructor(private root: HTMLElement) {
-    for (const n of ['greeting', 'weather', 'stats', 'countdown', 'note'] as Name[]) {
+    for (const n of ['greeting', 'weather', 'stats', 'countdown', 'note', 'caption'] as Name[]) {
       const e = document.createElement('div')
       e.className = `widget line ${n}`
       e.hidden = true
@@ -40,8 +40,9 @@ export class WidgetsView {
       this.els[n] = e
     }
   }
-  update(w: Widgets) {
+  update(w: Widgets, showing?: SceneItem) {
     this.cfg = w
+    this.els.caption.textContent = [showing?.title, showing?.credit].filter(Boolean).join(' · ')
     for (const n of Object.keys(this.els) as Name[]) {
       this.els[n].hidden = !w[n].on
       this.els[n].style.setProperty('--size', String(w[n].size))

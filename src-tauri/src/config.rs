@@ -70,7 +70,7 @@ impl Item {
     }
 }
 
-#[derive(Clone, Debug, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Mode {
     pub id: String,
@@ -138,6 +138,7 @@ pub struct Rotation {
     pub order: String,
     pub change_on_start: bool,
     pub favourites_often: bool,
+    pub change_on_unlock: bool,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -177,6 +178,30 @@ pub struct Performance {
     pub volume: f32,
     pub video_height: u32,
     pub cache_mb: u64,
+    /// Minutes out of sight before the wallpaper pages are closed; 0 keeps them.
+    pub release_after: u64,
+    /// Program names that make every wallpaper rest while they run.
+    pub rest_apps: Vec<String>,
+}
+
+/// Dims and warms every wallpaper between two times.
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct Night {
+    pub on: bool,
+    pub from: String,
+    pub to: String,
+    pub dim: f32,
+    pub warmth: f32,
+}
+
+impl Night {
+    pub fn active(&self, minute: u32) -> bool {
+        match (self.on, parse_time(&self.from), parse_time(&self.to)) {
+            (true, Some(a), Some(b)) if a <= b => (a..b).contains(&minute),
+            (true, Some(a), Some(b)) => minute >= a || minute < b,
+            _ => false,
+        }
+    }
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -199,6 +224,8 @@ pub struct Hotkeys {
     pub previous: String,
     pub pause: String,
     pub mode: String,
+    pub favourite: String,
+    pub hide: String,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -222,6 +249,7 @@ pub struct Config {
     pub monitors: BTreeMap<String, MonitorCfg>,
     pub layout: String,
     pub rotation: Rotation,
+    pub night: Night,
     pub schedule: Schedule,
     pub style: Value,
     pub themes: Vec<Theme>,
@@ -305,6 +333,10 @@ impl Config {
         self.performance.quality = self.performance.quality.clamp(0.25, 1.0);
         self.performance.volume = self.performance.volume.clamp(0.0, 1.0);
         self.performance.cache_mb = self.performance.cache_mb.clamp(100, 100_000);
+        self.performance.release_after = self.performance.release_after.min(24 * 60);
+        self.performance.rest_apps.retain(|a| !a.trim().is_empty());
+        self.night.dim = self.night.dim.clamp(0.0, 0.9);
+        self.night.warmth = self.night.warmth.clamp(0.0, 1.0);
         self.desktop.taskbar_opacity = self.desktop.taskbar_opacity.clamp(20, 100);
         for f in &mut self.feeds {
             f.hours = f.hours.clamp(1, 24 * 30);
@@ -448,6 +480,16 @@ mod tests {
     fn single_weekly_rule_holds_all_week() {
         let c = Config::from_value(json!({"schedule": {"enabled": true, "rules": [{"id": "a", "days": [2], "start": "12:00", "mode": "city"}]}})).unwrap();
         assert_eq!(c.scheduled_mode(2, 60), Some("city"));
+    }
+
+    #[test]
+    fn night_wraps_past_midnight() {
+        let mut n = Config::default().night;
+        assert!(!n.active(23 * 60), "off by default");
+        n.on = true;
+        assert!(n.active(23 * 60) && n.active(60) && !n.active(12 * 60) && !n.active(7 * 60));
+        (n.from, n.to) = ("08:00".into(), "10:00".into());
+        assert!(n.active(9 * 60) && !n.active(11 * 60) && !n.active(60));
     }
 
     #[test]

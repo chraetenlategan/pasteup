@@ -44,7 +44,9 @@ pub async fn patch_config(app: AppHandle, engine: Eng<'_>, patch: Value) -> Resu
             problems.push(format!("Start at login could not be changed: {e}"));
         }
     }
-    tray::refresh(&app);
+    if before.modes != after.modes || before.active_mode != after.active_mode {
+        tray::refresh(&app);
+    }
     Ok(problems)
 }
 
@@ -93,6 +95,17 @@ pub async fn remove_items(engine: Eng<'_>, ids: Vec<String>) -> Result<(), Strin
 }
 
 #[tauri::command]
+pub async fn undo_removal(engine: Eng<'_>) -> Result<bool, String> {
+    Ok(engine.undo_removal())
+}
+
+/// Names to choose from when picking programs the wallpaper should rest for.
+#[tauri::command]
+pub async fn running_programs() -> Result<Vec<String>, String> {
+    tauri::async_runtime::spawn_blocking(crate::programs).await.map_err(|e| e.to_string())
+}
+
+#[tauri::command]
 pub async fn remove_feed(engine: Eng<'_>, id: String, with_items: bool) -> Result<(), String> {
     engine.remove_feed(&id, with_items);
     Ok(())
@@ -116,9 +129,8 @@ pub async fn show_item(engine: Eng<'_>, id: String, monitor: Option<String>) -> 
 }
 
 #[tauri::command]
-pub async fn set_paused(app: AppHandle, engine: Eng<'_>, paused: bool) -> Result<(), String> {
+pub async fn set_paused(engine: Eng<'_>, paused: bool) -> Result<(), String> {
     engine.set_paused(paused);
-    tray::refresh(&app);
     Ok(())
 }
 
@@ -166,7 +178,7 @@ pub async fn cache_size(engine: Eng<'_>) -> Result<u64, String> {
 
 #[tauri::command]
 pub async fn clear_cache(engine: Eng<'_>) -> Result<u64, String> {
-    engine.cache.prune(0);
+    engine.cache.clear();
     Ok(engine.cache.size())
 }
 
@@ -183,33 +195,34 @@ pub fn restore_desktop(app: &AppHandle) {
 pub fn bind_hotkeys(app: &AppHandle, engine: &Shared) -> Vec<String> {
     let gs = app.global_shortcut();
     let _ = gs.unregister_all();
-    let h = engine.config().hotkeys;
+    let h = engine.config().hotkeys.clone();
     if !h.enabled {
+        engine.set_key_problems(vec![]);
         return vec![];
     }
     let mut problems = vec![];
-    let actions: [(&str, &str, fn(&AppHandle, &Shared)); 4] = [
-        ("Next wallpaper", &h.next, |_, e| e.next(None)),
-        ("Previous wallpaper", &h.previous, |_, e| e.previous(None)),
-        ("Pause", &h.pause, |a, e| {
-            e.set_paused(!e.is_paused());
-            tray::refresh(a);
-        }),
-        ("Switch mode", &h.mode, |_, e| e.cycle_mode()),
+    let actions: [(&str, &str, fn(&Shared)); 6] = [
+        ("Next wallpaper", &h.next, |e| e.next(None)),
+        ("Previous wallpaper", &h.previous, |e| e.previous(None)),
+        ("Pause", &h.pause, |e| e.set_paused(!e.is_paused())),
+        ("Switch mode", &h.mode, |e| e.cycle_mode()),
+        ("Favourite", &h.favourite, |e| e.favourite_here()),
+        ("Never show again", &h.hide, |e| e.hide_here()),
     ];
     for (name, keys, act) in actions {
         if keys.trim().is_empty() {
             continue;
         }
         let e = engine.clone();
-        let r = gs.on_shortcut(keys, move |app, _, ev| {
+        let r = gs.on_shortcut(keys, move |_, _, ev| {
             if ev.state == ShortcutState::Pressed {
-                act(app, &e);
+                act(&e);
             }
         });
         if r.is_err() {
             problems.push(format!("{name}: {keys} is already used by another program."));
         }
     }
+    engine.set_key_problems(problems.clone());
     problems
 }

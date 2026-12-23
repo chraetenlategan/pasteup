@@ -17,8 +17,10 @@
 - **Modes.** Nature, Cars, City, Space, or your own. Each can have its own theme and pace, and a weekly schedule can switch between them.
 - **Every monitor by itself**, the same on all, or one picture stretched across. Portrait pictures hang side by side instead of being cropped.
 - **Effects** you can stack and tune: ripples, lake, wet window, rain, bubbles, snow, fog, petals, leaves, fireflies, embers, stars and more.
-- **Clocks.** Six faces, nine fonts, optional backing plate, any time zone. Also weather, a countdown, a note and system load.
-- **Themes** that set all of it at once, which you can save and share as a file.
+- **Clocks.** Six faces, nine fonts, optional backing plate, any time zone. Also weather, a countdown, a note, the name of the picture and system load.
+- **Twelve themes** that set all of it at once, shown on your own picture, which you can save and share as a file.
+- **Evening light.** Dims and warms the wallpaper between the hours you choose.
+- **Find a setting** by typing what you want (Ctrl + K), and undo what you remove.
 - **The desktop itself.** Hide, fade or auto-hide the taskbar, align its buttons, hide desktop icons, switch light and dark. Your original settings are remembered and put back.
 - **Your own collections.** Host a list of links on GitHub Pages and paste its address. [Format](docs/collections.md).
 
@@ -32,7 +34,9 @@ Measured on a laptop with Intel Iris Xe graphics and two 1080p monitors, setting
 | A picture, a clock and snow | 3.5 % | 36 % | 350 MB |
 | A 720p video | 3.8 % | 23 % | 440 MB |
 
-Drawing stops when a window covers the monitor and when the screen locks. *Settings → Plain pictures* sets ordinary system wallpapers and draws nothing.
+Drawing stops when a window covers the monitor, when the screen locks, and while programs you name are open. After five minutes out of sight the wallpaper pages close completely, which leaves about 10 MB in use. They need a few seconds to come back. All of this can be changed.
+
+*Settings → Plain pictures* sets ordinary system wallpapers and draws nothing.
 
 ## Install
 
@@ -60,6 +64,7 @@ pasteup next
 pasteup previous
 pasteup pause          # or resume
 pasteup mode cars
+pasteup favourite      # or hide, for the picture under the mouse
 pasteup add https://www.pinterest.com/someone/board/ --mode nature
 ```
 

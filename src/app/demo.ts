@@ -17,6 +17,7 @@ let cfg: Config
 const current: Record<string, string | null> = {}
 const past: Record<string, string[]> = {}
 let paused = false
+let removed: Item[] | null = null
 let tell: (s: AppState) => void = () => {}
 const stages = new Map<Stage, string>()
 
@@ -38,8 +39,8 @@ function scene(m: string): Scene {
   const items = main ? [main, ...(tall(main) ? pool(m).filter((i) => i !== main && tall(i)).slice(0, 3) : [])] : []
   const mon = MONITORS.find((x) => x.key === m)!
   return {
-    monitor: mon, span: cfg.layout === 'span' ? { x: 0, y: 0, width: 3840, height: 1080 } : null, style: style(m), paused, performance: cfg.performance,
-    items: items.length ? items.map((i) => ({ id: i.id, kind: i.kind, url: i.media, title: i.title, focus: i.focus, width: i.width, height: i.height })) : [{ id: 'dusk', kind: 'scene', url: 'dusk', title: '', focus: [0.5, 0.5], width: 0, height: 0 }],
+    monitor: mon, span: cfg.layout === 'span' ? { x: 0, y: 0, width: 3840, height: 1080 } : null, style: style(m), night: null, paused, performance: cfg.performance,
+    items: items.length ? items.map((i) => ({ id: i.id, kind: i.kind, url: i.media, title: i.title, credit: i.credit, focus: i.focus, width: i.width, height: i.height })) : [{ id: 'dusk', kind: 'scene', url: 'dusk', title: '', focus: [0.5, 0.5], width: 0, height: 0 }],
   }
 }
 function announce() {
@@ -124,7 +125,9 @@ export const demoBackend: Backend = {
     return { links: links.length, added, feeds: 0, errors }
   },
   async updateItems(ids, p) { for (const i of cfg.library) if (ids.includes(i.id)) Object.assign(i, p); settle() },
-  async removeItems(ids) { cfg.library = cfg.library.filter((i) => !ids.includes(i.id)); settle() },
+  async removeItems(ids) { removed = cfg.library; cfg.library = cfg.library.filter((i) => !ids.includes(i.id)); settle() },
+  async undoRemoval() { if (!removed) return false; cfg.library = [...removed, ...cfg.library.filter((i) => !removed!.includes(i))]; removed = null; settle(); return true },
+  async runningPrograms() { return [] },
   async retryItems() {}, async removeFeed() {}, async syncFeeds() { return 0 },
   async step(m, back) { for (const k of m ? [m] : [...new Set(MONITORS.map((x) => key(x.key)))]) next(k, back); announce() },
   async show(i, m) { for (const x of m ? [m] : MONITORS.map((y) => y.key)) current[key(x)] = i; announce() },

@@ -1,12 +1,14 @@
 <script lang="ts">
   import { FONTS } from '../../shared/fonts'
-  import type { Position } from '../../shared/types'
+  import { dateText } from '../../player/clock'
+  import type { Clock, Position } from '../../shared/types'
   import Pick from '../Pick.svelte'
   import Range from '../Range.svelte'
   import Switch from '../Switch.svelte'
   import { get, s, say, set } from '../store.svelte'
 
   const POS: Position[] = ['top-left', 'top', 'top-right', 'middle-left', 'middle', 'middle-right', 'bottom-left', 'bottom', 'bottom-right']
+  const DATES: Clock['dateStyle'][] = ['long', 'medium', 'short', 'iso']
   const c = $derived(s.config.style.clock)
   const w = $derived(s.config.style.widgets)
   const zones = Intl.supportedValuesOf('timeZone')
@@ -40,6 +42,7 @@
         <div class="fonts">{#each FONTS as [f, n] (f)}<button style:font-family="'{f}'" aria-pressed={c.font === f} onclick={() => set('style.clock.font', f)}>{n}</button>{/each}</div>
       </div>
       <Range path="style.clock.weight" label="Weight" min={200} max={800} step={50} show={String} />
+      <Range path="style.clock.spacing" label="Letter spacing" min={-0.05} max={0.3} step={0.01} show={(v) => String(Math.round(v * 100))} />
     {/if}
     {@render where('style.clock.position')}
     <Range path="style.clock.size" label="Size" min={3} max={round ? 70 : 45} step={0.5} show={(v) => String(v)} />
@@ -53,6 +56,10 @@
     <Switch path="style.clock.hour24" label="24-hour time" />
     {#if c.face !== 'words'}<Switch path="style.clock.seconds" label="Show seconds" />{/if}
     <Switch path="style.clock.date" label="Show the date" />
+    {#if c.date}
+      <Pick path="style.clock.dateStyle" label="Date" options={DATES.map((d) => [d, dateText(d, new Date())])} />
+      <Range path="style.clock.dateSize" label="Date size" min={0.6} max={2.5} step={0.05} show={(v) => `${Math.round(v * 100)}%`} />
+    {/if}
   {/if}
 </section>
 
@@ -104,6 +111,8 @@
     <textarea rows="3" aria-label="Note text" placeholder="Something to remember" value={w.note.text} oninput={(e) => set('style.widgets.note.text', e.currentTarget.value)}></textarea>
     {@render where('style.widgets.note.position')}<Range path="style.widgets.note.size" label="Size" min={1.5} max={10} step={0.1} show={String} />
   {/if}
+  <Switch path="style.widgets.caption.on" label="Name of the picture" hint="With whoever made it, when that is known." />
+  {#if w.caption.on}{@render where('style.widgets.caption.position')}<Range path="style.widgets.caption.size" label="Size" min={1.5} max={10} step={0.1} show={String} />{/if}
   <Switch path="style.widgets.stats.on" label="Processor and memory use" />
   {#if w.stats.on}{@render where('style.widgets.stats.position')}<Range path="style.widgets.stats.size" label="Size" min={1.5} max={10} step={0.1} show={String} />{/if}
 </section>

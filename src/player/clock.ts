@@ -29,6 +29,15 @@ export function inWords(hour: number, minute: number): string {
   return `It’s ${STEP[past ? n : 12 - n]} ${past ? 'past' : 'to'} ${name}`
 }
 
+const DATES: Record<Clock['dateStyle'], Intl.DateTimeFormatOptions> = {
+  long: { weekday: 'long', day: 'numeric', month: 'long' }, medium: { weekday: 'short', day: 'numeric', month: 'short' },
+  short: { day: 'numeric', month: 'numeric', year: 'numeric' }, iso: { day: '2-digit', month: '2-digit', year: 'numeric' },
+}
+export function dateText(style: Clock['dateStyle'], date: Date, zone = ''): string {
+  // Swedish dates are written the ISO way: 2026-12-23.
+  return new Intl.DateTimeFormat(style === 'iso' ? 'sv-SE' : undefined, { ...(DATES[style] ?? DATES.long), timeZone: safeZone(zone) }).format(date)
+}
+
 export class ClockView {
   readonly el = h('widget clock')
   private face = h('face')
@@ -54,6 +63,8 @@ export class ClockView {
     s.setProperty('--plate-a', `${c.plateOpacity * 100}%`)
     s.setProperty('--radius', String(c.plateRadius))
     s.setProperty('--shadow', String(c.shadow))
+    s.setProperty('--spacing', String(c.spacing ?? 0))
+    s.setProperty('--date', String(c.dateSize ?? 1))
     s.fontFamily = `"${c.font}", system-ui, sans-serif`
     s.fontWeight = String(c.weight)
     s.opacity = String(c.opacity)
@@ -80,7 +91,7 @@ export class ClockView {
 
   private draw(n: Now) {
     const c = this.cfg
-    this.date.textContent = new Intl.DateTimeFormat(undefined, { weekday: 'long', day: 'numeric', month: 'long', timeZone: safeZone(c.zone) }).format(n.date)
+    this.date.textContent = dateText(c.dateStyle, n.date, c.zone)
     const hour = c.hour24 ? n.h : n.h % 12 || 12
     const hh = c.hour24 ? two(hour) : String(hour), mm = two(n.m), ss = two(n.s)
     const f = this.face

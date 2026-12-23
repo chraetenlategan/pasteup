@@ -1,7 +1,9 @@
 <script lang="ts">
-  import { DEFAULT_STYLE, get, set } from '../store.svelte'
+  import { DEFAULT_STYLE, get, s, set } from '../store.svelte'
   import Pick from '../Pick.svelte'
   import Range from '../Range.svelte'
+  import Switch from '../Switch.svelte'
+  $effect(() => () => { s.peek = false })
   const times = (v: number) => `${Math.round(v * 100)}%`
 </script>
 
@@ -15,7 +17,7 @@
 </section>
 <section class="sheet stack">
   <h2>Changing pictures</h2>
-  <Pick path="style.transition.kind" options={[['fade', 'Fade'], ['slide', 'Slide'], ['unroll', 'Unroll'], ['zoom', 'Zoom'], ['iris', 'Iris'], ['blur', 'Blur'], ['random', 'Surprise me'], ['none', 'Cut']]} />
+  <Pick path="style.transition.kind" options={[['fade', 'Fade'], ['slide', 'Slide'], ['unroll', 'Unroll'], ['zoom', 'Zoom'], ['iris', 'Iris'], ['blur', 'Blur'], ['wipe', 'Wipe'], ['doors', 'Doors'], ['push', 'Push'], ['random', 'Surprise me'], ['none', 'Cut']]} />
   <Range path="style.transition.seconds" label="Takes" min={0.2} max={6} step={0.1} show={(v) => `${v.toFixed(1)} s`} />
 </section>
 <section class="sheet stack">
@@ -35,5 +37,20 @@
   <Range path="style.look.tintAmount" label="Tint" max={0.8} />
   {#if get('style.look.tintAmount') > 0}
     <div class="setting"><label for="tint">Tint colour</label><input id="tint" type="color" value={get('style.look.tint')} oninput={(e) => set('style.look.tint', e.currentTarget.value)} /></div>
+  {/if}
+</section>
+<section class="sheet stack">
+  <h2>Evening light</h2>
+  <Switch path="night.on" label="Dim and warm the wallpaper at night" hint="Works on every monitor, on top of any theme." />
+  {#if s.config.night.on}
+    <div class="setting"><span class="label">Between</span><div class="row wrap">
+      <input type="time" aria-label="Starts" value={s.config.night.from} onchange={(e) => set('night.from', e.currentTarget.value || s.config.night.from)} />
+      <span class="soft">and</span>
+      <input type="time" aria-label="Ends" value={s.config.night.to} onchange={(e) => set('night.to', e.currentTarget.value || s.config.night.to)} /></div></div>
+    <!-- Seen in the preview while a slider is in use, whatever the time is. -->
+    <div class="stack" role="group" aria-label="Strength" onpointerenter={() => (s.peek = true)} onpointerleave={() => (s.peek = false)} onfocusin={() => (s.peek = true)} onfocusout={() => (s.peek = false)}>
+      <Range path="night.dim" label="Dim" max={0.9} />
+      <Range path="night.warmth" label="Warmth" />
+    </div>
   {/if}
 </section>
