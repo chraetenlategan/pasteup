@@ -4,6 +4,12 @@
 
 [Try it in your browser](https://chraetenlategan.github.io/pasteup/try/) · [Web page](https://chraetenlategan.github.io/pasteup/) · [Download](https://github.com/chraetenlategan/pasteup/releases)
 
+![Two monitors, one with the Lakeside theme](docs/desktop.jpg)
+
+![The Pasteup window](docs/window.jpg)
+
+<sub>Photos: [Scuol-Motta Naluns, 11-10-2024. (actm.) 21](https://commons.wikimedia.org/wiki/File:Scuol-Motta_Naluns,_11-10-2024._(actm.)_21.jpg) by Agnes Monkelbaan, CC BY-SA 4.0; [Ніжний ранковий світло](https://commons.wikimedia.org/wiki/File:%D0%9D%D1%96%D0%B6%D0%BD%D0%B8%D0%B9_%D1%80%D0%B0%D0%BD%D0%BA%D0%BE%D0%B2%D0%B8%D0%B9_%D1%81%D0%B2%D1%96%D1%82%D0%BB%D0%BE.jpg) by Balkhovitin, CC BY-SA 3.0; [Fanal (Madeira, Portugal), Lorbeerwald -- 2025 -- 1532](https://commons.wikimedia.org/wiki/File:Fanal_(Madeira,_Portugal),_Lorbeerwald_--_2025_--_1532.jpg) by Dietmar Rabich, CC BY-SA 4.0; [Ponta de São Lourenço north north east](https://commons.wikimedia.org/wiki/File:Ponta_de_S%C3%A3o_Louren%C3%A7o_north_north_east.jpg) by Richard Bartz, CC BY-SA 3.0.</sub>
+
 ## What it does
 
 - **Paste almost anything.** Pinterest boards, profiles and single pins (videos and GIFs too), YouTube videos, Shorts, live streams and playlists, picture and video addresses, ordinary web pages, local files and folders.
