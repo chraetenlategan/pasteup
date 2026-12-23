@@ -49,6 +49,8 @@ To build it yourself, see [CONTRIBUTING.md](CONTRIBUTING.md).
 | XFCE, Cinnamon, MATE, Openbox (X11) | Yes | What the desktop offers |
 | GNOME | Through XWayland | Dark mode |
 
+So far it has been run on Openbox (X11) and Sway (Wayland). The other rows are how it is built to behave and have not been tried yet, so [reports](https://github.com/chraetenlategan/pasteup/issues) are welcome.
+
 GNOME does not let apps draw behind its icons. If the live wallpaper gets in the way there, switch to *Plain pictures*.
 
 Wayland has no global hotkeys, so bind your own keys to these commands:
