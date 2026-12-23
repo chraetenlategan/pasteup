@@ -1,6 +1,6 @@
 # Working on Pasteup
 
-You need [Rust](https://rustup.rs), Node 22 or later and, on Linux, the packages listed in `.github/workflows/build.yml`.
+You need [Rust](https://rustup.rs), Node 22 or later and, on Linux, the packages listed in `ci/build.yml`.
 
 ```sh
 npm install

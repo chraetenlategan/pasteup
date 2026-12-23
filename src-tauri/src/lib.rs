@@ -84,6 +84,8 @@ pub fn run() {
             commands::export_file, commands::import_file, commands::cache_size, commands::clear_cache, commands::retry_items,
         ])
         .setup(move |app| {
+            // Asks GTK questions that only the main thread may ask; everyone else reads the answer.
+            platform::caps_cached();
             let h = app.handle().clone();
             let _ = engine.app.set(h.clone());
             async_runtime::block_on(server::start(engine.clone()))?;

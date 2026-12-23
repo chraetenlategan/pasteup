@@ -342,14 +342,22 @@ pub fn apply_desktop(d: &Desktop, data_dir: &Path) -> Vec<String> {
 
     let see_through = d.taskbar_opacity < 100;
     if see_through || keep.map.contains_key("opacity") {
+        let layered = WS_EX_LAYERED.0 as isize;
+        // 1 when the flag is ours to take away again.
+        let ours = keep.map.get("opacity").copied().unwrap_or_else(|| {
+            bars().first().is_none_or(|b| unsafe { GetWindowLongPtrW(*b, GWL_EXSTYLE) } & layered == 0) as _
+        });
         for b in bars() {
             unsafe {
                 let ex = GetWindowLongPtrW(b, GWL_EXSTYLE);
-                SetWindowLongPtrW(b, GWL_EXSTYLE, ex | WS_EX_LAYERED.0 as isize);
+                SetWindowLongPtrW(b, GWL_EXSTYLE, ex | layered);
                 let _ = SetLayeredWindowAttributes(b, COLORREF(0), (d.taskbar_opacity as u32 * 255 / 100) as u8, LWA_ALPHA);
+                if !see_through && ours == 1 {
+                    SetWindowLongPtrW(b, GWL_EXSTYLE, ex & !layered);
+                }
             }
         }
-        if see_through { keep.map.insert("opacity".into(), 100); } else { keep.map.remove("opacity"); }
+        if see_through { keep.map.insert("opacity".into(), ours); } else { keep.map.remove("opacity"); }
         keep.dirty = true;
     }
 
